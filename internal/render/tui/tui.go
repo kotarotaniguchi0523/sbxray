@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 
@@ -178,16 +179,14 @@ func (m *Model) setTarget(i int) {
 		for i := range p.Items {
 			byID[p.Items[i].ID] = &m.plan.Items[i]
 		}
-		for _, d := range t.Comparison.Drifts {
+		m.drifts = slices.Clone(t.Comparison.Drifts)
+		for i := range m.drifts {
+			d := &m.drifts[i]
+			if it := byID[d.ItemID]; it != nil {
+				m.driftsOf[it] = append(m.driftsOf[it], d)
+			}
 			for _, f := range []*string{&d.Kind, &d.Title, &d.Declared, &d.Actual, &d.Fix, &d.Source, &d.ItemID} {
 				*f = model.EscapeControl(*f)
-			}
-			m.drifts = append(m.drifts, d)
-		}
-		// m.drifts is complete, so pointers into it stay put.
-		for i, d := range t.Comparison.Drifts {
-			if it := byID[d.ItemID]; it != nil {
-				m.driftsOf[it] = append(m.driftsOf[it], &m.drifts[i])
 			}
 		}
 		for _, id := range t.Comparison.Compared {

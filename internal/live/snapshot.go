@@ -138,12 +138,16 @@ func CollectMatched(ctx context.Context, r Runner, d *sbxenv.Declared) Snapshot 
 }
 
 // Reason is Problem with sbx's error text, which is left out under strict
-// redaction (mode, where empty means strict), since it can name paths.
-func (s Snapshot) Reason(mode sbxenv.Redaction) string {
+// redaction (mode, where empty means strict), since it can name paths, and
+// otherwise goes through show like every path sbxray displays.
+func (s Snapshot) Reason(mode sbxenv.Redaction, show Paths) string {
 	if s.Detail == "" || mode.Strict() {
 		return s.Problem
 	}
-	return s.Problem + " " + s.Detail
+	if show == nil {
+		show = func(p string) string { return p }
+	}
+	return s.Problem + " " + show(s.Detail)
 }
 
 func listSandboxes(ctx context.Context, r Runner) Snapshot {
