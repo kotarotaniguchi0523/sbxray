@@ -381,8 +381,9 @@ func (m *Model) stateLine() []string {
 	// (--live with one target), it is shown here, once.
 	notice := m.liveNote
 	if t := m.target(); t != nil && t.Err != "" {
-		state = append(state, model.EscapeControl(t.Err))
-		if model.EscapeControl(t.Err) == notice {
+		err := model.EscapeControl(t.Err)
+		state = append(state, err)
+		if err == notice {
 			notice = ""
 		}
 	}
