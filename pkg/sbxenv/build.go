@@ -69,6 +69,9 @@ func (rs *resolver) addItem(it Item, v *vnode, f fmtFn) *Item {
 	if it.RiskReason == "" && it.Risk == SeverityInfo {
 		it.RiskReason = "一般的な設定値で、sandbox の外には影響しません。"
 	}
+	if _, ok := rs.itemOf[v]; v != nil && !ok {
+		rs.itemOf[v] = it.ID
+	}
 	rs.items = append(rs.items, it)
 	rs.itemIndex[it.ID] = len(rs.items) - 1
 	return &rs.items[len(rs.items)-1]
@@ -388,7 +391,6 @@ func (rs *resolver) buildWorkspace() {
 		}
 		id := "additionalWorkspaces[" + target + "]"
 		it := rs.addItem(Item{ID: id, Path: "additionalWorkspaces[]", Section: SectionWorkspace}, e, rs.fmtWorkspaceEntry)
-		rs.itemOf[e] = it.ID
 		access := "rw"
 		it.Risk, it.Badges = SeverityMedium, []string{BadgeRW}
 		it.RiskReason = "追加のフォルダを sandbox が直接読み書きします。"
@@ -571,7 +573,6 @@ func (rs *resolver) buildMCP() {
 	for _, e := range rs.root.get("mcp").get("servers").list() {
 		name := rs.r.text(e.dstr("name"))
 		it := rs.addItem(Item{ID: "mcp.servers[" + name + "]", Path: "mcp.servers[]", Section: SectionMCP}, e, rs.fmtMCP)
-		rs.itemOf[e] = it.ID
 		if e.has("command") {
 			it.Risk = SeverityHigh
 			it.RiskReason = "MCP サーバーをあなたの PC の上で、あなたの権限で動かします。"
@@ -615,7 +616,6 @@ func (rs *resolver) buildPorts() {
 	for _, e := range rs.root.get("ports").list() {
 		it := rs.addItem(Item{ID: "ports[" + rs.portKey(e) + "]", Path: "ports[]", Section: SectionPorts, Risk: SeverityLow,
 			RiskReason: "あなたの PC の中からだけ接続できるポートです。"}, e, rs.fmtPort)
-		rs.itemOf[e] = it.ID
 		reason := "publishes a sandbox port on the host loopback interface"
 		switch it.Risk = PortExposure(e.str("hostIP")); it.Risk {
 		case SeverityHigh:

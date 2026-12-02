@@ -181,13 +181,13 @@ func TestCollectFallsBackWhenTheDaemonFails(t *testing.T) {
 	s := live.Collect(context.Background(), r)
 
 	// Assert
-	if s.Available || !strings.Contains(s.Problem, "デーモンが停止") || !strings.Contains(s.Reason(sbxenv.RedactHome), "cannot connect") {
+	if s.Available || !strings.Contains(s.Problem, "デーモンが停止") || !strings.Contains(s.Reason(sbxenv.RedactHome, nil), "cannot connect") {
 		t.Errorf("snapshot = %+v", s)
 	}
 	// sbx's own text can name paths (a socket under a project), so strict
 	// redaction leaves it out.
-	if strings.Contains(s.Reason(sbxenv.RedactStrict), "cannot connect") {
-		t.Errorf("strict reason = %q", s.Reason(sbxenv.RedactStrict))
+	if strings.Contains(s.Reason(sbxenv.RedactStrict, nil), "cannot connect") {
+		t.Errorf("strict reason = %q", s.Reason(sbxenv.RedactStrict, nil))
 	}
 }
 

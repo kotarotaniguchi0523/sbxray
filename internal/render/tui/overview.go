@@ -58,7 +58,6 @@ func (m *Model) buildOverview() {
 		cmp = t.Comparison
 	}
 	used := map[*live.Drift]bool{}
-	driftsOf := m.driftsOf
 	byID := map[string]*sbxenv.Item{}
 	for i := range m.plan.Items {
 		byID[m.plan.Items[i].ID] = &m.plan.Items[i]
@@ -101,7 +100,7 @@ func (m *Model) buildOverview() {
 			// The row shows one drift, the worst; any other drift of the
 			// same items is listed with the rest below, so none is lost.
 			for _, it := range items {
-				for _, d := range driftsOf[it] {
+				for _, d := range m.driftsOf[it] {
 					if !used[d] && (r.drift == nil || d.Severity.Rank() > r.drift.Severity.Rank()) {
 						r.drift = d
 					}
@@ -292,7 +291,7 @@ func (m *Model) buildOverview() {
 		for _, it := range net {
 			// A rule sbx disagrees with gets its own row, so the row names
 			// the host and every such drift is reachable from here.
-			if len(driftsOf[it]) > 0 {
+			if len(m.driftsOf[it]) > 0 {
 				drifted = append(drifted, it)
 				continue
 			}
