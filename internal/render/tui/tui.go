@@ -96,13 +96,13 @@ type Model struct {
 	picker   bool
 	pCursor  int
 	drifts   []live.Drift
-	// driftItem is the plan item each drift is about (nil for none), and
+	// driftsOf is the drifts by the plan item they are about, and
 	// compared the items the comparison held against sbx. Both are found
 	// by the comparison's own IDs, not the escaped ones on screen, which a
 	// tab and a literal \t share.
-	driftItem []*sbxenv.Item
-	compared  map[*sbxenv.Item]bool
-	tally     riskTally
+	driftsOf map[*sbxenv.Item][]*live.Drift
+	compared map[*sbxenv.Item]bool
+	tally    riskTally
 	// keyW is the widest setting key of the 設定 rows, measured when they
 	// are built rather than on every frame.
 	keyW int
@@ -170,7 +170,7 @@ func (m *Model) setTarget(i int) {
 	}
 	m.plan = model.ForTerminal(p)
 	m.idx = model.SourceIndex(m.plan)
-	m.drifts, m.driftItem, m.compared = nil, nil, map[*sbxenv.Item]bool{}
+	m.drifts, m.driftsOf, m.compared = nil, map[*sbxenv.Item][]*live.Drift{}, map[*sbxenv.Item]bool{}
 	if t.Comparison != nil {
 		// ForTerminal keeps the items in order, so the unescaped IDs
 		// (unique, as addItem numbers repeats) find each one.
@@ -179,12 +179,16 @@ func (m *Model) setTarget(i int) {
 			byID[p.Items[i].ID] = &m.plan.Items[i]
 		}
 		for _, d := range t.Comparison.Drifts {
-			it := byID[d.ItemID]
 			for _, f := range []*string{&d.Kind, &d.Title, &d.Declared, &d.Actual, &d.Fix, &d.Source, &d.ItemID} {
 				*f = model.EscapeControl(*f)
 			}
 			m.drifts = append(m.drifts, d)
-			m.driftItem = append(m.driftItem, it)
+		}
+		// m.drifts is complete, so pointers into it stay put.
+		for i, d := range t.Comparison.Drifts {
+			if it := byID[d.ItemID]; it != nil {
+				m.driftsOf[it] = append(m.driftsOf[it], &m.drifts[i])
+			}
 		}
 		for _, id := range t.Comparison.Compared {
 			if it := byID[id]; it != nil {
@@ -196,12 +200,7 @@ func (m *Model) setTarget(i int) {
 	// The summary's counts take in the drifts too: a port open to every
 	// network is as high a risk found live as declared.
 	for _, d := range m.drifts {
-		switch {
-		case d.Severity.Rank() >= sbxenv.SeverityHigh.Rank():
-			m.tally.high++
-		case d.Severity == sbxenv.SeverityMedium:
-			m.tally.medium++
-		}
+		m.tally.add(d.Severity)
 	}
 	m.resetFilters()
 	m.cursor = [viewCount]int{}
