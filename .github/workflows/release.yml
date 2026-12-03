@@ -1,13 +1,18 @@
 name: Release
 
-# Push a tag to publish: git tag v0.1.0 && git push origin v0.1.0
+# release-please.yml starts this on the tag it creates when its release pull
+# request is merged (see AGENTS.md). The release it created is published with
+# its notes; GoReleaser uploads the archives to it.
 #
-# Every release is signed from this one file. Consumers that pinned the
-# signer (mise's packslip backend, `packslip install --pin`) refuse a
-# release signed by another workflow file, so keep signing here.
+# Every release is signed from this one file, on the tag. Consumers that
+# pinned the signer (mise's packslip backend, `packslip install --pin`)
+# refuse a release signed by another workflow file, and mise's `workflow`
+# option accepts only tag runs, so keep signing here and never from a branch.
 on:
   push:
     tags: ["v*"]
+  # A tag created with GITHUB_TOKEN starts no workflow by itself.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,6 +30,8 @@ env:
 
 jobs:
   release:
+    # A dispatch from a branch would sign as that branch: run on v* tags only.
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

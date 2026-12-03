@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://goreleaser.com/static/schema.json
-# Release by pushing a tag: git tag v0.1.0 && git push origin v0.1.0
+# Run by release.yml on the tag release-please creates (see AGENTS.md).
 version: 2
 
 project_name: sbxray
@@ -51,31 +51,19 @@ source:
   enabled: true
   name_template: "{{ .ProjectName }}_{{ .Version }}_source"
 
+# The release notes are release-please's (CHANGELOG.md); release-please
+# creates the release before this runs.
 changelog:
-  sort: asc
-  use: github
-  filters:
-    exclude:
-      - "^chore:"
-      - "^test:"
-  groups:
-    - title: 新機能
-      regexp: '^feat'
-      order: 0
-    - title: 修正
-      regexp: '^fix'
-      order: 1
-    - title: ドキュメント
-      regexp: '^docs'
-      order: 2
-    - title: その他
-      order: 999
+  disable: true
 
 release:
   github:
     owner: kotarotaniguchi0523
     name: sbxray
   prerelease: auto
+  # release-please's notes stay first; this file adds only the footer below
+  # (the changelog is disabled).
+  mode: append
   footer: |
     ### 検証方法
     ```sh

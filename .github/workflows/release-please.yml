@@ -1,0 +1,61 @@
+# On every push to main, release-please keeps one pull request open that sets
+# the next version and adds the Conventional Commits merged since the last
+# release to CHANGELOG.md. Merging that pull request is the confirmation to
+# publish: release-please tags the merge commit and creates the GitHub
+# release, and this workflow then starts release.yml on the tag, which builds,
+# signs and uploads. A tag made with GITHUB_TOKEN starts no workflow by
+# itself, so release.yml is dispatched from a job of its own, which "Re-run
+# failed jobs" retries with the same tag (release-please, run again, would
+# report no new release). The release pull request's CI runs wait for a
+# maintainer's "Approve workflows to run", as for every pull request
+# GITHUB_TOKEN opens or updates; a dispatched run would not count as main's
+# required checks.
+name: release-please
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+cache-mode: none # uses no cache
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # tag the release and create the GitHub release
+      pull-requests: write # open and update the release pull request
+      issues: write # label the release pull request
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # On the tag, so the packslip signature names release.yml@refs/tags/vX.Y.Z
+  # as every earlier release did; consumers that pin the workflow accept only
+  # tag runs.
+  publish:
+    needs: release-please
+    # Also when release-please failed after creating the release (while
+    # updating pull requests), as long as it reported the release.
+    if: ${{ !cancelled() && needs.release-please.outputs.release_created == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # dispatch release.yml on the tag
+    steps:
+      - name: Start release.yml on the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"
