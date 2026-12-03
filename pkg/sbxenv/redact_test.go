@@ -996,3 +996,20 @@ func TestStrictHidesALocalKitDirectoryWithoutAKitLoader(t *testing.T) {
 		t.Errorf("lifecycle name %q: the kit directory is hidden", name)
 	}
 }
+
+func TestStrictNeverScrubsAWordACleanedPathLeaves(t *testing.T) {
+	t.Parallel()
+	// Arrange: a workspace that cleans to the bare word "warning", and a
+	// port that raises a warning.
+	f := newFixture(t)
+	f.write(t, "sbxenv.yaml", minimal+"workspace: ~/../warning\nports:\n  - {sandbox: 80, hostIP: 0.0.0.0}\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}})
+
+	// Assert
+	requireDiag(t, p, "PORT_ALL_INTERFACES", sbxenv.LevelWarning)
+	if p.Summary.Warnings == 0 {
+		t.Error("the summary counts no warnings, so --fail-on=warning would pass")
+	}
+}

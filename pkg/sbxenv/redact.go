@@ -31,10 +31,13 @@ type redactor struct {
 	//
 	//declscope:private // read by hidePath
 	home string
-	// ids maps each item ID to the one renumber chose after scrub.
+	// ids maps each item ID to the one renumber chose after scrub, and
+	// bases maps a numbered one back to what the scrub alone made of it.
 	//
 	//declscope:private // filled by renumber, read by id
 	ids map[string]string
+	//declscope:private // filled by renumber, read by renamed
+	bases map[string]string
 }
 
 func newRedactor(mode Redaction, home string, aliases []string) *redactor {
@@ -83,7 +86,9 @@ func (r *redactor) hidePath(s string) {
 	for _, v := range spellings {
 		for _, w := range []string{v, r.path(v)} {
 			// A message that quotes it (%q) escapes \ and ".
-			if w = strings.TrimRight(w, `/\`); !root(w) {
+			// Cleaning can leave a relative word (~/../warning is warning),
+			// which would match the plan's own text.
+			if w = strings.TrimRight(w, `/\`); !root(w) && isAbsRef(w) {
 				r.hidden = append(r.hidden, w, strings.Trim(strconv.Quote(w), `"`))
 			}
 		}
@@ -154,7 +159,7 @@ func replacePath(s, p string) string {
 // alike (additionalWorkspaces[<redacted>]); the later one is numbered, as
 // addItem numbers them, and every reference follows it.
 func (r *redactor) renumber(items []Item) {
-	r.ids = map[string]string{}
+	r.ids, r.bases = map[string]string{}, map[string]string{}
 	if !r.strict() || len(r.hidden) == 0 {
 		return
 	}
@@ -167,6 +172,9 @@ func (r *redactor) renumber(items []Item) {
 		}
 		taken[id] = true
 		r.ids[it.ID] = id
+		if base := r.scrubText(it.ID); base != id {
+			r.bases[id] = base
+		}
 	}
 }
 
@@ -174,14 +182,8 @@ func (r *redactor) renumber(items []Item) {
 // (mounts.<redacted> for mounts.<redacted>#2), which text that names the
 // item still says.
 func (r *redactor) renamed(id string) (string, bool) {
-	for old, now := range r.ids {
-		if now == id {
-			if base := r.scrubText(old); base != id {
-				return base, true
-			}
-		}
-	}
-	return "", false
+	base, ok := r.bases[id]
+	return base, ok
 }
 
 // id is the item ID after scrub.
