@@ -4,6 +4,7 @@ package sbxenv
 import (
 	"cmp"
 	"fmt"
+	"path"
 	"reflect"
 	"regexp"
 	"slices"
@@ -66,10 +67,12 @@ const redactedText = "<redacted>"
 // Argument values are not: they can be any word, such as a level or a key
 // the plan uses, so they are hidden where they are shown instead.
 func (r *redactor) hidePath(s string) {
-	if s = strings.TrimRight(s, `/\`); !r.strict() || len(s) < 2 || len(s) == 2 && s[1] == ':' || !isAbsRef(s) {
+	root := func(s string) bool { return len(s) < 2 || len(s) == 2 && s[1] == ':' }
+	if s = strings.TrimRight(s, `/\`); !r.strict() || root(s) || !isAbsRef(s) {
 		return
 	}
-	spellings := []string{s, strings.ReplaceAll(s, `\`, "/")}
+	// Checks derive the cleaned form (/work/a/../b is /work/b).
+	spellings := []string{s, strings.ReplaceAll(s, `\`, "/"), path.Clean(strings.ReplaceAll(s, `\`, "/"))}
 	if rest, ok := strings.CutPrefix(s, "~"); ok && r.home != "" && (rest == "" || rest[0] == '/' || rest[0] == '\\') {
 		spellings = append(spellings, r.home+rest)
 	}
@@ -79,7 +82,7 @@ func (r *redactor) hidePath(s string) {
 	for _, v := range spellings {
 		for _, w := range []string{v, r.path(v)} {
 			// A message that quotes it (%q) escapes \ and ".
-			if len(w) >= 2 {
+			if w = strings.TrimRight(w, `/\`); !root(w) {
 				r.hidden = append(r.hidden, w, strings.Trim(strconv.Quote(w), `"`))
 			}
 		}
@@ -160,6 +163,20 @@ func (r *redactor) renumber(items []Item) {
 		taken[id] = true
 		r.ids[it.ID] = id
 	}
+}
+
+// renamed returns what the scrub alone made of a renumbered ID
+// (mounts.<redacted> for mounts.<redacted>#2), which text that names the
+// item still says.
+func (r *redactor) renamed(id string) (string, bool) {
+	for old, now := range r.ids {
+		if now == id {
+			if base := r.scrubText(old); base != id {
+				return base, true
+			}
+		}
+	}
+	return "", false
 }
 
 // id is the item ID after scrub.

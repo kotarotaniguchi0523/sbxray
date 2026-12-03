@@ -904,3 +904,34 @@ func TestStrictHidesTheDirectoryOfARelativeKitOutsideTheProject(t *testing.T) {
 		t.Errorf("lifecycle name %q: the kit directory is hidden", name)
 	}
 }
+
+func TestStrictHidesWhatChecksDeriveFromHiddenValues(t *testing.T) {
+	t.Parallel()
+	// Arrange: a workspace that cleans to a directory a target repeats, a
+	// template tag an argument sets, and two mounts whose IDs the scrub
+	// makes alike, so their messages must follow the renumbering.
+	f := newFixture(t)
+	f.write(t, "sbxenv.yaml", minimal+"args:\n  project: {}\n  tag: {}\n"+
+		"workspace: \"/work/staging/../${{ env.args.project }}\"\n"+
+		"additionalWorkspaces:\n  - {path: /work/other, target: /work/PrivateCANARY/assets}\n"+
+		"sandboxOptions:\n  template: \"registry.example/image:${{ env.args.tag }}\"\n"+
+		"mounts:\n  /work/one: /work/one\n  /work/two: /work/two\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}, opts: sbxenv.ResolveOptions{EnvArgs: []string{"project=PrivateCANARY", "tag=dev-TagCANARY"}}})
+
+	// Assert
+	if out := toJSON(t, p); strings.Contains(out, "CANARY") {
+		t.Errorf("strict output shows what a check derived:\n%s", out)
+	}
+	requireDiag(t, p, "PULL_ALWAYS_DEV", sbxenv.LevelWarning)
+	if len(diags(p, "MOUNT_TARGET_UNKNOWN")) != 2 {
+		t.Errorf("want two MOUNT_TARGET_UNKNOWN: the case does not reach the renumbering it tests")
+	}
+	for _, d := range diags(p, "MOUNT_TARGET_UNKNOWN") {
+		if !strings.HasPrefix(d.Message, d.ItemID+" ") {
+			t.Errorf("message %q does not name its item %s", d.Message, d.ItemID)
+		}
+	}
+	referencesResolve(t, p)
+}

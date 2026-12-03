@@ -98,9 +98,7 @@ func (rs *resolver) checkValues() {
 		}
 		if n != 1 {
 			id := cmp.Or(rs.itemOf[e], "mcp.servers["+rs.r.text(e.dstr("name"))+"]")
-			// The message names the server, not its ID: strict redaction
-			// can renumber IDs after this.
-			rs.diag("MCP_SOURCE_COUNT", LevelError, "schema", "MCP server "+rs.r.text(e.dstr("name"))+" must set exactly one of url or command", id, e.origin())
+			rs.diag("MCP_SOURCE_COUNT", LevelError, "schema", id+" must set exactly one of url or command", id, e.origin())
 		}
 	}
 	checkSource := func(id string, v *vnode) {
@@ -348,6 +346,10 @@ func (rs *resolver) checkTemplate() {
 	}
 	ref := t.val
 	shownRef := rs.r.kitRef(t.disp)
+	shownTag := shownRef[strings.LastIndex(shownRef, "/")+1:]
+	if i := strings.LastIndex(shownTag, ":"); i >= 0 {
+		shownTag = shownTag[i+1:]
+	}
 	tag := ""
 	if !strings.Contains(ref, "@sha256:") {
 		last := ref[strings.LastIndex(ref, "/")+1:]
@@ -373,7 +375,7 @@ func (rs *resolver) checkTemplate() {
 	isDev := tag == "dev" || strings.HasSuffix(tag, "-dev") || strings.HasPrefix(tag, "dev-")
 	if isDev && policy == "always" {
 		rs.diag("PULL_ALWAYS_DEV", LevelWarning, "supply-chain",
-			fmt.Sprintf("sandboxOptions.template uses the mutable :%s tag with pullPolicy always (explicit or default), so every create installs whatever was pushed last; pin a digest or release tag", tag),
+			fmt.Sprintf("sandboxOptions.template uses the mutable :%s tag with pullPolicy always (explicit or default), so every create installs whatever was pushed last; pin a digest or release tag", shownTag),
 			"sandboxOptions.template", origins...)
 	}
 	if tag != "" {
@@ -547,6 +549,14 @@ func (rs *resolver) finish() *Plan {
 	rs.r.renumber(rs.items)
 	for _, s := range []any{&rs.items, &rs.diags, &rs.bounds, &rs.cover, &rs.sources, &rs.envArgs, &rs.kitArgs} {
 		rs.r.scrub(s, false)
+	}
+	for i := range rs.diags {
+		// A message that names its item follows the renumbering too.
+		if d := &rs.diags[i]; d.ItemID != "" {
+			if base, ok := rs.r.renamed(d.ItemID); ok {
+				d.Message = strings.Replace(d.Message, base, d.ItemID, 1)
+			}
+		}
 	}
 	flagged := map[string]bool{}
 	for _, d := range rs.diags {
