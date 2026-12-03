@@ -145,10 +145,10 @@ func (rs *resolver) parseLayers(layers []LayerInput) error {
 			kind = SourceUserDefaults
 		}
 		id := fmt.Sprintf("L%d", i+1)
-		rs.addSource(Source{ID: id, Kind: kind, Path: rs.r.path(in.Path), SHA256: digest(in.Content), Layer: i + 1, Expanded: true})
+		rs.addSource(Source{ID: id, Kind: kind, Path: rs.r.file(in.Path), SHA256: digest(in.Content), Layer: i + 1, Expanded: true})
 		res, err := parser.Parse(in.Content)
 		if err != nil {
-			return &ParseError{Path: rs.r.path(in.Path), Err: err}
+			return &ParseError{Path: rs.r.file(in.Path), Err: err}
 		}
 		ls := &layerState{in: in, id: id, dir: filepath.Dir(in.Path), tree: res.Root}
 		rs.layers = append(rs.layers, ls)
@@ -309,7 +309,7 @@ func (rs *resolver) cliOrigin(flag string, i int) Origin {
 func (rs *resolver) resolveEnvArgs() {
 	var supplied []argLine
 	for _, f := range rs.opts.EnvArgsFiles {
-		id := rs.addSource(Source{Kind: SourceEnvArgsFile, Path: rs.r.path(f.Path), SHA256: digest(f.Content), Expanded: true})
+		id := rs.addSource(Source{Kind: SourceEnvArgsFile, Path: rs.r.file(f.Path), SHA256: digest(f.Content), Expanded: true})
 		lines, bad := parseArgFile(f.Content, id, "env-args-file")
 		for _, b := range bad {
 			rs.diag("ARGS_FILE_SYNTAX", LevelError, "args", "each non-empty, non-comment line of an args file must be NAME=VALUE", "", b)

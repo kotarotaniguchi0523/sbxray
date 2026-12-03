@@ -76,6 +76,25 @@ func (k *kitState) via() []string {
 	return []string{fmt.Sprintf("%s:%d kits[%s]", k.origin.SourceID, k.origin.Line, k.shown)}
 }
 
+// kitSource shows a kit's source as written: a local directory or archive
+// given by an absolute path is a host path, which strict mode hides but for
+// its name; one relative to the environment file stays.
+//
+//declscope:shared // build.go shows a kits entry's source the same way
+func (rs *resolver) kitSource(s string) string {
+	if k := classifyKitSource(s); (k == kitLocal || k == kitZip) && isAbsRef(s) {
+		return rs.r.file(s)
+	}
+	return rs.r.kitRef(s)
+}
+
+// isAbsRef reports whether a local kit source names an absolute host path
+// rather than one relative to the environment file.
+func isAbsRef(src string) bool {
+	return filepath.IsAbs(src) || strings.HasPrefix(src, "/") || strings.HasPrefix(src, "~") ||
+		strings.HasPrefix(src, `\`) || len(src) >= 3 && src[1] == ':' && (src[2] == '\\' || src[2] == '/')
+}
+
 func classifyKitSource(src string) string {
 	switch {
 	case strings.HasPrefix(src, "git+https://"), strings.HasPrefix(src, "git+ssh://"):
@@ -161,7 +180,7 @@ func (rs *resolver) expandKits() {
 		}
 		k.handle = kitHandle(k.kind, src, k.dir)
 		shown := kitSourceDisplay(e)
-		k.shown = rs.r.kitRef(shown)
+		k.shown = rs.kitSource(shown)
 		k.handleShown = kitHandle(k.kind, stripUserinfo(shown), resolveHostPath(srcNode.fileDir, shown))
 		rs.kits = append(rs.kits, k)
 		switch k.kind {
@@ -203,7 +222,7 @@ func (rs *resolver) loadLocalKit(k *kitState) {
 		rs.diag("KIT_UNREADABLE", LevelError, "kits", fmt.Sprintf("local kit %s could not be read; sbx would fail to build it", k.shown), "kits["+k.shown+"]", k.origin)
 		return
 	}
-	k.srcID = rs.addSource(Source{Kind: SourceKit, Path: rs.r.path(in.DescriptorPath), SHA256: digest(in.Content), Expanded: true})
+	k.srcID = rs.addSource(Source{Kind: SourceKit, Path: rs.r.file(in.DescriptorPath), SHA256: digest(in.Content), Expanded: true})
 	res, err := parser.Parse(in.Content)
 	if err != nil {
 		rs.markSource(k.srcID, false, "parse error")
@@ -315,7 +334,7 @@ func (rs *resolver) applyKitArgs() {
 		return supplied{handle: handle, name: name, value: value, origin: o, from: from}, true
 	}
 	for _, f := range rs.opts.KitArgsFiles {
-		id := rs.addSource(Source{Kind: SourceKitArgsFile, Path: rs.r.path(f.Path), SHA256: digest(f.Content), Expanded: true})
+		id := rs.addSource(Source{Kind: SourceKitArgsFile, Path: rs.r.file(f.Path), SHA256: digest(f.Content), Expanded: true})
 		lines, bad := parseArgFile(f.Content, id, "kit-args-file")
 		for _, b := range bad {
 			rs.diag("ARGS_FILE_SYNTAX", LevelError, "args", "each non-empty, non-comment line of a kit args file must be NAME=VALUE", "", b)

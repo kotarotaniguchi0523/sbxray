@@ -132,7 +132,7 @@ func (rs *resolver) fmtPath(v *vnode) string {
 	if v.kind != parser.Scalar {
 		return rs.fmtPlain(v)
 	}
-	return rs.r.path(resolveHostPath(v.fileDir, v.disp))
+	return rs.r.hostPath(resolveHostPath(v.fileDir, v.disp))
 }
 
 func (rs *resolver) url(s string) string {
@@ -245,7 +245,7 @@ func (rs *resolver) fmtWorkspaceEntry(v *vnode) string {
 }
 
 func (rs *resolver) fmtKitEntry(v *vnode) string {
-	out := rs.r.kitRef(kitSourceDisplay(v))
+	out := rs.kitSource(kitSourceDisplay(v))
 	if args := v.get("args"); args != nil && len(args.keys) > 0 {
 		var parts []string
 		for _, k := range args.keys {

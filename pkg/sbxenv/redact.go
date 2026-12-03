@@ -77,6 +77,33 @@ func replaceHome(s, home string) string {
 	}
 }
 
+// hostPath is a directory or file on the host (a workspace, a mount, the
+// project directory). Strict mode hides it: its parts can name the person
+// or their projects.
+func (r *redactor) hostPath(s string) string {
+	if r.strict() && s != "" {
+		return redactedText
+	}
+	return r.path(s)
+}
+
+// file is a file sbxray read (an environment file, a kit descriptor, an
+// args file). Strict mode keeps only its name, which tells the layers apart.
+func (r *redactor) file(s string) string {
+	if r.strict() {
+		return RedactFile(s)
+	}
+	return r.path(s)
+}
+
+// RedactFile keeps only the name of a file: <redacted>/sbxenv.yaml.
+func RedactFile(s string) string {
+	if s == "" {
+		return ""
+	}
+	return redactedText + "/" + s[strings.LastIndexAny(s, `/\`)+1:]
+}
+
 // text is free text that may embed paths (descriptions, kit references).
 func (r *redactor) text(s string) string { return r.path(s) }
 

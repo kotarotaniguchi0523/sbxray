@@ -1,6 +1,8 @@
 package sbxenv_test
 
 import (
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -135,7 +137,7 @@ func TestStrictRedactionKeepsWhatAReviewerNeeds(t *testing.T) {
 		"secrets.cmd":         "command: <redacted command>",
 		"mcp.servers[remote]": "url: https://mcp.example.com/…",
 		"env.GH":              "<redacted>",
-		"workspace":           "~/proj",
+		"workspace":           "<redacted>",
 	}
 	for id, w := range want {
 		if got := item(t, p, id).Value; got != w {
@@ -305,13 +307,49 @@ func TestStrictHidesArgumentValuesWhereverTheyFlow(t *testing.T) {
 	if strings.Contains(toJSON(t, strict), "PSEUDOSECRET0105") {
 		t.Error("strict output leaks an argument value through name, workspace, or a kit")
 	}
-	if got := item(t, strict, "workspace").Value; got != "~/proj/<redacted>" {
-		t.Errorf("strict workspace = %q, want the structure with the value hidden", got)
+	if got := item(t, strict, "workspace").Value; got != "<redacted>" {
+		t.Errorf("strict workspace = %q, want the host path hidden", got)
 	}
 	if !hasItem(strict, "kit:k/network-policy@1/runtime.allow/<redacted>.example.com") {
 		t.Error("strict egress should keep its shape with the value hidden")
 	}
 	if !hasItem(local, "kit:k/network-policy@1/runtime.allow/PSEUDOSECRET0105.example.com") {
 		t.Error("a local view shows the real resolved domain")
+	}
+}
+
+func TestStrictHidesHostPathsButKeepsFileNames(t *testing.T) {
+	t.Parallel()
+	// Arrange: host paths in every place a plan names one.
+	f := newFixture(t)
+	abs := filepath.Join(f.proj, "kits", "abs")
+	f.write(t, "x.args", "")
+	f.write(t, "sbxenv.yaml", minimal+"additionalWorkspaces:\n  - path: ../other\nkits:\n  - source: "+abs+"\n  - source: ./kits/rel\n")
+	r := run{paths: []string{"."}, envArgsFiles: []string{"x.args"}}
+
+	// Act
+	strict := f.resolve(t, r)
+	r.opts.Redaction = sbxenv.RedactHome
+	local := f.resolve(t, r)
+
+	// Assert
+	if out := toJSON(t, strict); strings.Contains(out, f.home) || strings.Contains(out, "~/proj") || strings.Contains(out, "/proj") || strings.Contains(out, "/other") {
+		t.Errorf("strict output names a host path:\n%s", out)
+	}
+	var files []string
+	for _, s := range strict.Meta.Sources {
+		files = append(files, s.Path)
+	}
+	if !slices.Contains(files, "<redacted>/sbxenv.yaml") || !slices.Contains(files, "<redacted>/x.args") {
+		t.Errorf("strict sources = %v, want each file by its name", files)
+	}
+	if strict.Invocation.ProjectDir != "<redacted>" || item(t, strict, "additionalWorkspaces[<redacted>]").Value != "<redacted>" {
+		t.Errorf("projectDir = %q", strict.Invocation.ProjectDir)
+	}
+	if !hasItem(strict, "kits[<redacted>/abs]") || !hasItem(strict, "kits[./kits/rel]") {
+		t.Error("an absolute kit source keeps only its name; a relative one stays")
+	}
+	if local.Invocation.ProjectDir != "~/proj" || local.Meta.Sources[0].Path != "~/proj/sbxenv.yaml" || !hasItem(local, "kits[~/proj/kits/abs]") {
+		t.Errorf("a local view shortens $HOME only: %q %q", local.Invocation.ProjectDir, local.Meta.Sources[0].Path)
 	}
 }

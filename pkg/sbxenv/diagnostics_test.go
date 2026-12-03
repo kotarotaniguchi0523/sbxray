@@ -522,8 +522,8 @@ func TestParseFailures(t *testing.T) {
 			if !asParseError(err, &pe) {
 				t.Fatalf("want *sbxenv.ParseError, got %v", err)
 			}
-			if pe.Path != "~/proj/sbxenv.yaml" {
-				t.Errorf("path = %q, want it home-shortened", pe.Path)
+			if pe.Path != "<redacted>/sbxenv.yaml" {
+				t.Errorf("path = %q, want only the file name under strict redaction", pe.Path)
 			}
 		})
 	}

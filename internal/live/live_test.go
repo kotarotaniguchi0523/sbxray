@@ -1979,7 +1979,7 @@ func TestATargetInHomeIsNotNamedAfterTheUser(t *testing.T) {
 	}
 
 	// Act
-	targets, _ := live.Discover(context.Background(), live.DiscoverRequest{WorkDir: home, Resolve: resolve, Show: show})
+	targets, _ := live.Discover(context.Background(), live.DiscoverRequest{WorkDir: home, Resolve: resolve, Show: show, Redaction: sbxenv.RedactHome})
 
 	// Assert: regression; both were named someone/….
 	if len(targets) != 2 {
@@ -1988,6 +1988,21 @@ func TestATargetInHomeIsNotNamedAfterTheUser(t *testing.T) {
 	for _, tg := range targets {
 		if strings.Contains(tg.Name, "someone") || !strings.HasPrefix(tg.Name, "~/") {
 			t.Errorf("name %q", tg.Name)
+		}
+	}
+
+	// Act: under strict redaction the directory is hidden altogether.
+	targets, _ = live.Discover(context.Background(), live.DiscoverRequest{WorkDir: home, Resolve: resolve, Show: show, Redaction: sbxenv.RedactStrict})
+
+	// Assert: numbered names, files by their name only.
+	for _, tg := range targets {
+		if !strings.HasPrefix(tg.Name, "<redacted>-") || strings.Contains(tg.Name, "~") {
+			t.Errorf("strict name %q", tg.Name)
+		}
+		for _, f := range tg.Files {
+			if !strings.HasPrefix(f, "<redacted>/sbxenv.") {
+				t.Errorf("strict file %q", f)
+			}
 		}
 	}
 }

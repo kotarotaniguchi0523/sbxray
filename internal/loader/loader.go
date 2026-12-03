@@ -34,6 +34,9 @@ type Request struct {
 	// WorkDir is the directory the command runs from.
 	WorkDir string
 	HomeDir string
+	// Show formats a file named in an error (nil: as given), so strict
+	// redaction can keep only its name.
+	Show func(string) string
 }
 
 // Result is the loaded input for sbxenv.Resolve.
@@ -48,6 +51,10 @@ type Result struct {
 // without paths, ~/.sbxenv.yaml (if present) and ./sbxenv.yaml (if present)
 // are merged in that order; with paths, ~/.sbxenv.yaml is skipped.
 func Load(req Request) (*Result, error) {
+	show := req.Show
+	if show == nil {
+		show = func(p string) string { return p }
+	}
 	res := &Result{}
 	if len(req.Paths) == 0 {
 		res.ProjectDir = req.WorkDir
@@ -56,14 +63,14 @@ func Load(req Request) (*Result, error) {
 			if data, err := readFile(p); err == nil {
 				res.Layers = append(res.Layers, sbxenv.LayerInput{Path: p, Content: data, Kind: sbxenv.LayerUserDefaults})
 			} else if !errors.Is(err, fs.ErrNotExist) {
-				return nil, err
+				return nil, fmt.Errorf("environment file %q: %w", show(p), describe(err))
 			}
 		}
 		p := filepath.Join(req.WorkDir, defaultFileName)
 		if data, err := readFile(p); err == nil {
 			res.Layers = append(res.Layers, sbxenv.LayerInput{Path: p, Content: data, Kind: sbxenv.LayerEnv})
 		} else if !errors.Is(err, fs.ErrNotExist) {
-			return nil, err
+			return nil, fmt.Errorf("environment file %q: %w", show(p), describe(err))
 		}
 		if len(res.Layers) == 0 {
 			return nil, fmt.Errorf("no environment file: %s not found and no ~/%s; pass a file or directory", defaultFileName, userDefaultsName)
@@ -77,7 +84,7 @@ func Load(req Request) (*Result, error) {
 			p = filepath.Clean(p)
 			st, err := os.Stat(p)
 			if err != nil {
-				return nil, fmt.Errorf("environment file %q: %w", raw, describe(err))
+				return nil, fmt.Errorf("environment file %q: %w", show(raw), describe(err))
 			}
 			dir := filepath.Dir(p)
 			if st.IsDir() {
@@ -93,22 +100,22 @@ func Load(req Request) (*Result, error) {
 				if st.IsDir() {
 					shown = filepath.Join(raw, defaultFileName)
 				}
-				return nil, fmt.Errorf("environment file %q: %w", shown, describe(err))
+				return nil, fmt.Errorf("environment file %q: %w", show(shown), describe(err))
 			}
 			res.Layers = append(res.Layers, sbxenv.LayerInput{Path: p, Content: data, Kind: sbxenv.LayerEnv})
 		}
 	}
 	var err error
-	if res.EnvArgsFiles, err = readArgFiles(req.EnvArgsFiles, req.WorkDir); err != nil {
+	if res.EnvArgsFiles, err = readArgFiles(req.EnvArgsFiles, req.WorkDir, show); err != nil {
 		return nil, err
 	}
-	if res.KitArgsFiles, err = readArgFiles(req.KitArgsFiles, req.WorkDir); err != nil {
+	if res.KitArgsFiles, err = readArgFiles(req.KitArgsFiles, req.WorkDir, show); err != nil {
 		return nil, err
 	}
 	return res, nil
 }
 
-func readArgFiles(paths []string, wd string) ([]sbxenv.ArgFile, error) {
+func readArgFiles(paths []string, wd string, show func(string) string) ([]sbxenv.ArgFile, error) {
 	var out []sbxenv.ArgFile
 	for _, raw := range paths {
 		p := raw
@@ -117,7 +124,7 @@ func readArgFiles(paths []string, wd string) ([]sbxenv.ArgFile, error) {
 		}
 		data, err := readFile(p)
 		if err != nil {
-			return nil, fmt.Errorf("args file %q: %w", raw, describe(err))
+			return nil, fmt.Errorf("args file %q: %w", show(raw), describe(err))
 		}
 		out = append(out, sbxenv.ArgFile{Path: filepath.Clean(p), Content: data})
 	}

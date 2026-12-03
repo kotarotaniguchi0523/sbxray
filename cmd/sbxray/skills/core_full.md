@@ -40,6 +40,7 @@ Paths and flags mirror `sbx env create`. Passing a directory reads `<dir>/sbxenv
 
 - Secret values (`secrets.*.value`, string-form `secrets`) and URL credentials (`user:token@`) are never emitted in any mode.
 - `--json` and `--redact` additionally redact env values, arg values (including interpolated path/port/domain segments), command bodies, `op://` vault details, and URL paths/queries.
+- They also hide host paths: the project directory, workspaces, mounts and absolute local kit sources appear as `<redacted>`, and each file sbxray read (environment, args and kit descriptor files) as `<redacted>/<file name>`, also in errors. Paths inside the sandbox (mount targets) stay.
 
 ## Troubleshooting Common Exit 2 Errors
 

@@ -477,11 +477,11 @@ func (rs *resolver) checkWritableLocations() {
 			in, root := within(m.dir, ls.dir)
 			if in && !root {
 				rs.diag("ENV_FILE_WRITABLE", LevelWarning, "boundary",
-					fmt.Sprintf("environment file %s sits in a subdirectory of the writable %s mount; the agent can replace it by renaming its parent directory and change the host commands of the next invocation", rs.r.path(ls.in.Path), m.id),
+					fmt.Sprintf("environment file %s sits in a subdirectory of the writable %s mount; the agent can replace it by renaming its parent directory and change the host commands of the next invocation", rs.r.file(ls.in.Path), m.id),
 					"", Origin{SourceID: ls.id, Line: 1})
 			} else if in && root && m.id == "additionalWorkspaces" {
 				rs.diag("ENV_FILE_WRITABLE", LevelWarning, "boundary",
-					fmt.Sprintf("environment file %s sits inside a writable additional workspace", rs.r.path(ls.in.Path)), "", Origin{SourceID: ls.id, Line: 1})
+					fmt.Sprintf("environment file %s sits inside a writable additional workspace", rs.r.file(ls.in.Path)), "", Origin{SourceID: ls.id, Line: 1})
 			}
 		}
 	}
@@ -581,7 +581,7 @@ func (rs *resolver) finish() *Plan {
 			Sources: rs.sources,
 		},
 		Invocation: Invocation{
-			Name: rs.r.text(rs.opts.Name), ProjectDir: rs.r.path(rs.opts.ProjectDir), Clone: rs.opts.Clone,
+			Name: rs.r.text(rs.opts.Name), ProjectDir: rs.r.hostPath(rs.opts.ProjectDir), Clone: rs.opts.Clone,
 			SkipHostCommands: rs.opts.SkipHostCommands, Cloud: rs.opts.Cloud, TTL: rs.opts.TTL, OnTimeout: rs.opts.OnTimeout,
 			EnvArgs: nonNil(rs.envArgs), KitArgs: nonNil(rs.kitArgs),
 		},

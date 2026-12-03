@@ -332,6 +332,10 @@ func run(args []string, e env) int {
 		redaction = sbxenv.RedactStrict
 	}
 	resolve := func(req loader.Request) (*sbxenv.Plan, error) {
+		if redaction.Strict() {
+			// Errors name a file the way the plan does: by its name only.
+			req.Show = sbxenv.RedactFile
+		}
 		res, err := loader.Load(req)
 		if err != nil {
 			return nil, err
