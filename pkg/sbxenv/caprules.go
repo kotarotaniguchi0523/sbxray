@@ -165,6 +165,11 @@ func (rs *resolver) checkHostMountRules() {
 		if hostMounts == 0 || len(cl) < 2 {
 			continue
 		}
+		// The canonical path, unless an argument in it must stay hidden.
+		shownPath := rs.r.text(p)
+		if rs.r.strict() {
+			shownPath = rs.r.text(cl[0].c.config.dstr("path"))
+		}
 		var origins []Origin
 		var who []string
 		for _, x := range cl {
@@ -172,7 +177,7 @@ func (rs *resolver) checkHostMountRules() {
 			who = append(who, x.c.kit.handleShown+" ("+x.kind+")")
 		}
 		rs.diag("HOST_MOUNT_CONFLICT", LevelError, "boundary",
-			fmt.Sprintf("path %s is claimed by %s; shared storage has one declaring kit and sbx does not merge them", rs.r.text(cl[0].c.config.dstr("path")), strings.Join(who, ", ")), cl[0].c.itemID, origins...)
+			fmt.Sprintf("path %s is claimed by %s; shared storage has one declaring kit and sbx does not merge them", shownPath, strings.Join(who, ", ")), cl[0].c.itemID, origins...)
 	}
 }
 

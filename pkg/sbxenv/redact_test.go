@@ -844,3 +844,44 @@ func TestStrictKeepsURLsAndKitsApart(t *testing.T) {
 		t.Errorf("capabilities by kit %v: two kits shown alike keep their own handles", kits)
 	}
 }
+
+func TestStrictHidesAHostPathRepeatedAfterSlashesOrWithTilde(t *testing.T) {
+	t.Parallel()
+	// Arrange: a kit host-mount whose sandbox path repeats the host
+	// directory mounted there, a file:// URL to the workspace, and a
+	// workspace written with ~ that a binding names in full.
+	f := newFixture(t)
+	f.write(t, "k/k.yaml", "schemaVersion: \"3\"\nkind: mixin\ncapabilities:\n  - type: com.docker.sandbox/host-mount@1\n    config: {path: /work/CANARYmount}\n")
+	f.write(t, "sbxenv.yaml", minimal+"kits: [./k]\nmounts:\n  /work/CANARYmount: /work/CANARYmount\n"+
+		"workspace: ~/CANARYtilde\nbindings:\n  "+filepath.ToSlash(filepath.Join(f.home, "CANARYtilde"))+": {apiKey: {domains: [x.test]}}\n"+
+		"lifecycle:\n  initialize:\n    - name: Open file:///work/CANARYmount/src\n      command: echo\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}})
+
+	// Assert
+	if out := toJSON(t, p); strings.Contains(out, "CANARY") {
+		t.Errorf("strict output repeats a hidden path:\n%s", out)
+	}
+	referencesResolve(t, p)
+}
+
+func TestStrictHidesACredentialPhaseAKitArgumentSets(t *testing.T) {
+	t.Parallel()
+	// Arrange: a credential whose phase a kit argument sets, injecting
+	// into a domain the kit's network policy does not allow.
+	f := newFixture(t)
+	f.write(t, "k/k.yaml", "schemaVersion: \"3\"\nkind: mixin\nargs:\n  p: {default: install}\ncapabilities:\n"+
+		"  - type: com.docker.sandbox/credential@1\n    config:\n      service: example\n      phase: \"${{ kit.args.p }}\"\n"+
+		"      apiKey: {name: EXAMPLE_TOKEN, inject: [{domain: api.example.com, header: Authorization}]}\n")
+	f.write(t, "sbxenv.yaml", minimal+"kits: [./k]\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}})
+
+	// Assert
+	d := requireDiag(t, p, "CREDENTIAL_INJECT_NOT_ALLOWED", sbxenv.LevelError)
+	if strings.Contains(d.Message, "install") {
+		t.Errorf("message %q names the phase the argument set", d.Message)
+	}
+}

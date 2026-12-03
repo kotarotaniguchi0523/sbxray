@@ -144,10 +144,11 @@ func (rs *resolver) checkValues() {
 type credUse struct {
 	cap     *capState
 	service string
-	// shown and domainsShown are what may be displayed.
+	// shown, domainsShown and phasesShown are what may be displayed.
 	shown        string
 	domainsShown map[string]string
 	phases       []string
+	phasesShown  []string
 	apiKey       bool
 	oauth        bool
 	domains      []string
@@ -163,7 +164,7 @@ func (rs *resolver) checkCredentialTriad() {
 				continue
 			}
 			cfg := c.config
-			u := credUse{cap: c, service: cfg.str("service"), shown: rs.r.text(cfg.dstr("service")), phases: phases(cfg.get("phase")), domainsShown: map[string]string{}}
+			u := credUse{cap: c, service: cfg.str("service"), shown: rs.r.text(cfg.dstr("service")), phases: phases(cfg.get("phase")), phasesShown: phasesShown(cfg.get("phase")), domainsShown: map[string]string{}}
 			shownDomain := u.domainsShown
 			if ak := cfg.get("apiKey"); ak != nil {
 				u.apiKey = true
@@ -199,21 +200,22 @@ func (rs *resolver) checkCredentialTriad() {
 			if len(problems) > 0 {
 				continue
 			}
-			for _, ph := range u.phases {
+			for i, ph := range u.phases {
 				key := u.service + "/" + ph
+				phShown := u.phasesShown[i]
 				if prev, ok := owner[key]; ok {
 					rs.diag("CREDENTIAL_CONFLICT", LevelError, "credentials",
-						fmt.Sprintf("credential %s (%s phase) is declared by both kit %s and kit %s; one credential has one owner", u.shown, ph, prev.kit.handleShown, k.handleShown), c.itemID, prev.origin, c.origin)
+						fmt.Sprintf("credential %s (%s phase) is declared by both kit %s and kit %s; one credential has one owner", u.shown, phShown, prev.kit.handleShown, k.handleShown), c.itemID, prev.origin, c.origin)
 				} else {
 					owner[key] = c
 				}
 				for _, d := range u.domains {
 					if !rs.net.kitAllows(k, ph, d) {
 						rs.diag("CREDENTIAL_INJECT_NOT_ALLOWED", LevelError, "credentials",
-							fmt.Sprintf("kit %s credential %s injects into %s, but the kit's network policy %s allow list does not list it exactly (wildcards do not count)", k.handleShown, u.shown, rs.r.text(shownDomain[d]), ph), c.itemID, c.origin)
+							fmt.Sprintf("kit %s credential %s injects into %s, but the kit's network policy %s allow list does not list it exactly (wildcards do not count)", k.handleShown, u.shown, rs.r.text(shownDomain[d]), phShown), c.itemID, c.origin)
 					} else if deny := rs.net.deniedBy(ph, d); deny != nil {
 						rs.diag("CREDENTIAL_INJECT_DENIED", LevelWarning, "credentials",
-							fmt.Sprintf("kit %s credential %s injects into %s, which kit %s denies in the %s phase; deny wins, so the credential is never sent", k.handleShown, u.shown, rs.r.text(shownDomain[d]), deny.cap.kit.handleShown, ph), c.itemID, c.origin, deny.cap.origin)
+							fmt.Sprintf("kit %s credential %s injects into %s, which kit %s denies in the %s phase; deny wins, so the credential is never sent", k.handleShown, u.shown, rs.r.text(shownDomain[d]), deny.cap.kit.handleShown, phShown), c.itemID, c.origin, deny.cap.origin)
 					}
 				}
 			}

@@ -26,6 +26,10 @@ type redactor struct {
 	//
 	//declscope:private // filled by hidePath, read by scrub
 	hidden []string
+	// home is $HOME, to record a hidden path written with ~ also in full.
+	//
+	//declscope:private // read by hidePath
+	home string
 	// ids maps each item ID to the one renumber chose after scrub.
 	//
 	//declscope:private // filled by renumber, read by id
@@ -36,7 +40,7 @@ func newRedactor(mode Redaction, home string, aliases []string) *redactor {
 	if mode == "" {
 		mode = RedactStrict
 	}
-	r := &redactor{mode: mode}
+	r := &redactor{mode: mode, home: strings.TrimRight(home, `/\`)}
 	seen := map[string]bool{}
 	for _, h := range append([]string{home}, aliases...) {
 		h = strings.TrimRight(h, `/\`)
@@ -66,6 +70,9 @@ func (r *redactor) hidePath(s string) {
 		return
 	}
 	spellings := []string{s, strings.ReplaceAll(s, `\`, "/")}
+	if rest, ok := strings.CutPrefix(s, "~"); ok && r.home != "" && (rest == "" || rest[0] == '/' || rest[0] == '\\') {
+		spellings = append(spellings, r.home+rest)
+	}
 	if len(s) > 2 && s[1] == ':' {
 		spellings = append(spellings, strings.ReplaceAll(s, "/", `\`))
 	}
@@ -93,8 +100,9 @@ func (r *redactor) scrubText(s string) string {
 // longer name (/work/a in /work/ab, x/work/a or ./work/a), but before a
 // separator (/, a space, a dot, so /work/a.yaml and the key path
 // bindings./work/a.apiKey lose it too) and after one, such as a space or
-// the dot of a key path (secrets./work/a). A / before it means it
-// continues a longer path or a URL (https://api), so it stays there.
+// the dot of a key path (secrets./work/a), or a / that is not the end of
+// a URL's :// (https://api keeps its host; file:///work/a and the
+// capability ID kit:k/host-mount@1//work/a do not).
 //
 //declscope:private // the matching rule behind scrubText
 func replacePath(s, p string) string {
@@ -119,7 +127,9 @@ func replacePath(s, p string) string {
 			return ' '
 		}
 		keyDot := i >= 2 && s[i-1] == '.' && s[i-2] != '.' && isName(s[i-2])
-		startOK := i == 0 || keyDot || !isName(s[i-1]) && s[i-1] != '/' && s[i-1] != '\\'
+		// In https://api the match starts at the second / of ://.
+		authority := i >= 2 && s[i-1] == '/' && s[i-2] == ':'
+		startOK := i == 0 || keyDot || !isName(s[i-1]) && !authority
 		endOK := !isName(next(end)) || next(end) == '.'
 		if !startOK || !endOK {
 			b.WriteString(s[:i+1])
