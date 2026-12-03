@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -65,9 +66,11 @@ func (r *redactor) hidePath(s string) {
 		return
 	}
 	for _, v := range []string{s, strings.ReplaceAll(s, `\`, "/")} {
-		r.hidden = append(r.hidden, v)
-		if short := r.path(v); short != v && len(short) >= 2 {
-			r.hidden = append(r.hidden, short)
+		for _, w := range []string{v, r.path(v)} {
+			// A message that quotes it (%q) escapes \ and ".
+			if len(w) >= 2 {
+				r.hidden = append(r.hidden, w, strings.Trim(strconv.Quote(w), `"`))
+			}
 		}
 	}
 }
@@ -83,9 +86,10 @@ func (r *redactor) scrubText(s string) string {
 }
 
 // replacePath replaces p in s only where it is a whole path: not inside a
-// longer name (/work/a in /work/ab or /x/work/a), and not before a file
+// longer name (/work/a in /work/ab or x/work/a), and not before a file
 // extension (/work/a in /work/a.yaml), but before /, a space, or a full
-// stop that ends a sentence.
+// stop that ends a sentence, and after a separator such as a space or the
+// dot of a key path (secrets./work/a).
 //
 //declscope:private // the matching rule behind scrubText
 func replacePath(s, p string) string {
@@ -106,7 +110,7 @@ func replacePath(s, p string) string {
 			}
 			return ' '
 		}
-		startOK := i == 0 || !isName(s[i-1])
+		startOK := i == 0 || s[i-1] == '.' || !isName(s[i-1])
 		endOK := !isName(next(end)) || next(end) == '.' && !isName(next(end+1))
 		if !startOK || !endOK {
 			b.WriteString(s[:i+1])

@@ -554,7 +554,7 @@ func Compare(p *sbxenv.Plan, sb *Sandbox, snap *Snapshot, show Paths) Comparison
 			declared[s.Name] = true
 			c.Compared = append(c.Compared, s.ItemID)
 			if !live[s.Name] {
-				add(Drift{Kind: "シークレット", Title: "宣言したシークレットが登録されていない", Declared: s.Name + "（" + item(s.ItemID) + "）", Actual: "（登録なし）",
+				add(Drift{Kind: "シークレット", Title: "宣言したシークレットが登録されていない", Declared: s.Shown + "（" + item(s.ItemID) + "）", Actual: "（登録なし）",
 					Fix:      "シークレットは sandbox を作成したときに登録されます。作り直す（sbx env rm → sbx env create）か、sbx secret set で登録してください。",
 					Severity: sbxenv.SeverityMedium, ItemID: s.ItemID, Source: "sbx secret ls --sandbox <name> --json"})
 			}

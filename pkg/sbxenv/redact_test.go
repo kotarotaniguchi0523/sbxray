@@ -3,6 +3,7 @@ package sbxenv_test
 import (
 	"cmp"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -538,6 +539,9 @@ func TestStrictHidesHostPathsThatTextRepeats(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
+			if runtime.GOOS == "windows" && strings.Contains(tc.dir, `"`) {
+				t.Skip("Windows does not allow \" in a directory name")
+			}
 			f := newFixture(t)
 			f.write(t, tc.dir+"/k/k.yaml", mountKit)
 			f.write(t, tc.dir+"/sbxenv.yaml", tc.env)
@@ -600,7 +604,7 @@ func TestStrictHidesAModeAKitArgumentSets(t *testing.T) {
 	// Arrange
 	f := newFixture(t)
 	f.write(t, "k/k.yaml", "schemaVersion: \"3\"\nkind: mixin\nargs:\n  mode:\n    default: \"0700\"\ncapabilities:\n"+
-		"  - type: com.docker.sandbox/host-mount@1\n    config: {path: /home/agent/.cache/k, mode: \"${{ kit.args.mode }}\"}\n")
+		"  - type: com.docker.sandbox/host-mount@1\n    config: {path: /work/cache/k, mode: \"${{ kit.args.mode }}\"}\n")
 	f.write(t, "sbxenv.yaml", minimal+"kits:\n  - source: ./k\n    args:\n      mode: \"7531\"\n")
 
 	// Act
@@ -663,7 +667,8 @@ func TestStrictHidesWhatTheLiveComparisonShows(t *testing.T) {
 	f := newFixture(t)
 	f.write(t, "sbxenv.yaml", minimal+"args:\n  who: {default: CANARYworkspace}\nworkspace: /work/${{ env.args.who }}\n"+
 		"lifecycle:\n  initialize:\n    - name: Prepare /work/CANARYworkspace\n      command: echo\n"+
-		"mcp:\n  servers:\n    - {name: /work/CANARYworkspace, command: srv}\n")
+		"mcp:\n  servers:\n    - {name: /work/CANARYworkspace, command: srv}\n"+
+		"secrets:\n  /work/CANARYworkspace: {ref: op://Private/x/y}\n")
 
 	// Act
 	p := f.resolve(t, run{paths: []string{"."}})
@@ -675,6 +680,11 @@ func TestStrictHidesWhatTheLiveComparisonShows(t *testing.T) {
 	for _, m := range p.Declared.MCP {
 		if strings.Contains(m.Shown, "CANARY") {
 			t.Errorf("the live comparison shows the MCP server as %q", m.Shown)
+		}
+	}
+	for _, s := range p.Declared.Secrets {
+		if strings.Contains(s.Shown, "CANARY") {
+			t.Errorf("the live comparison shows the secret as %q", s.Shown)
 		}
 	}
 }
