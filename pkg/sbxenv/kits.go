@@ -1,6 +1,7 @@
 package sbxenv
 
 import (
+	"errors"
 	"fmt"
 	"path"
 	"path/filepath"
@@ -177,6 +178,10 @@ func kitSourceDisplay(e *vnode) string {
 	return e.dstr("source")
 }
 
+// ErrNoKitDescriptor is what a KitLoader returns for a kit directory
+// with no descriptor file; the plan names the file it looked for.
+var ErrNoKitDescriptor = errors.New("no kit descriptor")
+
 //declscope:shared // Resolve runs the kit phase
 func (rs *resolver) expandKits() {
 	// Strict redaction can show two kits alike (<redacted>); they are
@@ -248,7 +253,16 @@ func (rs *resolver) loadLocalKit(k *kitState) {
 	}
 	in, err := rs.opts.Kits.LoadKit(k.dir)
 	if err != nil {
-		rs.coverage(CoverageKitLoadFailed, k.shown, "the kit directory could not be read: "+rs.r.text(err.Error()), k.origin)
+		why := rs.r.text(err.Error())
+		if errors.Is(err, ErrNoKitDescriptor) {
+			// The file it looked for is named after the kit directory.
+			name := filepath.Base(k.dir)
+			if k.hidden || k.handleShown != k.handle {
+				name = redactedText
+			}
+			why = fmt.Sprintf("no kit descriptor (%s.yaml, a file starting with # syntax=docker/sandbox-kit, or spec.yaml)", rs.r.text(name))
+		}
+		rs.coverage(CoverageKitLoadFailed, k.shown, "the kit directory could not be read: "+why, k.origin)
 		rs.diag("KIT_UNREADABLE", LevelError, "kits", fmt.Sprintf("local kit %s could not be read; sbx would fail to build it", k.shown), "kits["+k.shown+"]", k.origin)
 		return
 	}

@@ -3,6 +3,7 @@ package sbxenv
 
 import (
 	"cmp"
+	"fmt"
 	"reflect"
 	"regexp"
 	"slices"
@@ -24,6 +25,10 @@ type redactor struct {
 	//
 	//declscope:private // filled by hidePath, read by scrub
 	hidden []string
+	// ids maps each item ID to the one renumber chose after scrub.
+	//
+	//declscope:private // filled by renumber, read by id
+	ids map[string]string
 }
 
 func newRedactor(mode Redaction, home string, aliases []string) *redactor {
@@ -52,72 +57,147 @@ const redactedText = "<redacted>"
 // from text that reached it some other way (a diagnostic built from a
 // resolved value, a description that repeats it). Only absolute paths are
 // recorded, in each spelling text can give them (one under $HOME also as
-// ~/proj);
-// the root of a drive is too short to be told from the plan's own text.
+// ~/proj), but not a root (/, ~, C:), which every path starts with.
 // Argument values are not: they can be any word, such as a level or a key
 // the plan uses, so they are hidden where they are shown instead.
 func (r *redactor) hidePath(s string) {
-	if s = strings.TrimRight(s, `/\`); !r.strict() || len(s) < 4 || !isAbsRef(s) {
+	if s = strings.TrimRight(s, `/\`); !r.strict() || len(s) < 2 || len(s) == 2 && s[1] == ':' || !isAbsRef(s) {
 		return
 	}
 	for _, v := range []string{s, strings.ReplaceAll(s, `\`, "/")} {
 		r.hidden = append(r.hidden, v)
-		if short := r.path(v); short != v && len(short) >= 3 {
+		if short := r.path(v); short != v && len(short) >= 2 {
 			r.hidden = append(r.hidden, short)
 		}
 	}
 }
 
-// scrubText removes every recorded value from s, longest first.
+// scrubText removes every recorded path from s, longest first.
+//
+//declscope:private // part of scrub, renumber and id
 func (r *redactor) scrubText(s string) string {
 	for _, h := range r.hidden {
-		s = strings.ReplaceAll(s, h, redactedText)
+		s = replacePath(s, h)
 	}
 	return s
 }
 
-// scrub removes every recorded value from the strings v points to, but
-// the static documentation. Values enter the plan through the redactor's
-// display forms; this is the last guard for text built from a resolved
-// value instead. With idsOnly it rewrites only ItemID fields, for a
-// structure that keeps resolved values but names the plan's items.
-func (r *redactor) scrub(v any, idsOnly bool) {
+// replacePath replaces p in s only where it is a whole path: not inside a
+// longer name (/work/a in /work/ab or /x/work/a), and not before a file
+// extension (/work/a in /work/a.yaml), but before /, a space, or a full
+// stop that ends a sentence.
+//
+//declscope:private // the matching rule behind scrubText
+func replacePath(s, p string) string {
+	isName := func(c byte) bool {
+		return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '-' || c == '.' || c == '~'
+	}
+	var b strings.Builder
+	for {
+		i := strings.Index(s, p)
+		if i < 0 {
+			b.WriteString(s)
+			return b.String()
+		}
+		end := i + len(p)
+		next := func(k int) byte {
+			if k < len(s) {
+				return s[k]
+			}
+			return ' '
+		}
+		startOK := i == 0 || !isName(s[i-1])
+		endOK := !isName(next(end)) || next(end) == '.' && !isName(next(end+1))
+		if !startOK || !endOK {
+			b.WriteString(s[:i+1])
+			s = s[i+1:]
+			continue
+		}
+		b.WriteString(s[:i])
+		b.WriteString(redactedText)
+		s = s[end:]
+	}
+}
+
+// renumber decides each item's ID after scrub. The scrub can make two IDs
+// alike (additionalWorkspaces[<redacted>]); the later one is numbered, as
+// addItem numbers them, and every reference follows it.
+func (r *redactor) renumber(items []Item) {
+	r.ids = map[string]string{}
 	if !r.strict() || len(r.hidden) == 0 {
 		return
 	}
+	r.sortHidden()
+	taken := map[string]bool{}
+	for _, it := range items {
+		id := r.scrubText(it.ID)
+		for n, base := 2, id; taken[id]; n++ {
+			id = fmt.Sprintf("%s#%d", base, n)
+		}
+		taken[id] = true
+		r.ids[it.ID] = id
+	}
+}
+
+// id is the item ID after scrub.
+func (r *redactor) id(s string) string {
+	if id, ok := r.ids[s]; ok {
+		return id
+	}
+	return r.scrubText(s)
+}
+
+//declscope:private // shared by renumber and scrub
+func (r *redactor) sortHidden() {
 	// Longest first, so a path is replaced before its parent; equal ones
 	// sort together, so Compact drops every repeat.
 	slices.SortFunc(r.hidden, func(a, b string) int {
 		return cmp.Or(cmp.Compare(len(b), len(a)), strings.Compare(a, b))
 	})
 	r.hidden = slices.Compact(r.hidden)
-	r.scrubValue(reflect.ValueOf(v), idsOnly)
+}
+
+// scrub removes every recorded path from the strings v points to, but the
+// static documentation, and gives item IDs (ID, ItemID) the ones renumber
+// chose. Values enter the plan through the redactor's display forms; this
+// is the last guard for text built from a resolved value instead. With
+// refsOnly it rewrites only the fields that name or show an item (ItemID,
+// Shown), for a structure that otherwise keeps resolved values.
+func (r *redactor) scrub(v any, refsOnly bool) {
+	if !r.strict() || len(r.hidden) == 0 {
+		return
+	}
+	r.sortHidden()
+	r.scrubValue(reflect.ValueOf(v), refsOnly)
 }
 
 //declscope:private // the walk behind scrub
-func (r *redactor) scrubValue(v reflect.Value, idsOnly bool) {
+func (r *redactor) scrubValue(v reflect.Value, refsOnly bool) {
 	switch v.Kind() {
 	case reflect.Pointer, reflect.Interface:
 		if !v.IsNil() {
-			r.scrubValue(v.Elem(), idsOnly)
+			r.scrubValue(v.Elem(), refsOnly)
 		}
 	case reflect.Struct:
 		for i := range v.NumField() {
-			f := v.Type().Field(i)
+			f, fv := v.Type().Field(i), v.Field(i)
+			isString := f.Type.Kind() == reflect.String
 			switch {
 			case !f.IsExported() || f.Name == "Doc":
-			case f.Name == "ItemID" && f.Type.Kind() == reflect.String:
-				r.scrubValue(v.Field(i), false)
+			case isString && (f.Name == "ID" || f.Name == "ItemID"):
+				fv.SetString(r.id(fv.String()))
+			case isString && f.Name == "Shown":
+				fv.SetString(r.scrubText(fv.String()))
 			default:
-				r.scrubValue(v.Field(i), idsOnly)
+				r.scrubValue(fv, refsOnly)
 			}
 		}
 	case reflect.Slice, reflect.Array:
 		for i := range v.Len() {
-			r.scrubValue(v.Index(i), idsOnly)
+			r.scrubValue(v.Index(i), refsOnly)
 		}
 	case reflect.String:
-		if v.CanSet() && !idsOnly {
+		if v.CanSet() && !refsOnly {
 			v.SetString(r.scrubText(v.String()))
 		}
 	}

@@ -258,7 +258,7 @@ func (rs *resolver) checkCredentialTriad() {
 			}
 			if len(missing) > 0 {
 				rs.diag("BINDING_DOMAIN_MISSING", LevelWarning, "credentials",
-					fmt.Sprintf("bindings.%s.%s.domains does not approve %s used by kit %s; sbx asks for approval at create time (and fails unattended runs)", u.shown, mech, strings.Join(missing, ", "), u.cap.kit.handleShown), "bindings."+u.shown+"."+mech, bm.origin(), u.cap.origin)
+					fmt.Sprintf("bindings.%s.%s.domains does not approve %s used by kit %s; sbx asks for approval at create time (and fails unattended runs)", u.shown, mech, strings.Join(missing, ", "), u.cap.kit.handleShown), cmp.Or(rs.itemOf[bm], "bindings."+u.shown+"."+mech), bm.origin(), u.cap.origin)
 			}
 		}
 		check("apiKey", u.apiKey, u.domains)
@@ -540,11 +540,12 @@ func (rs *resolver) finish() *Plan {
 	// Text built from a resolved value instead of its display form must
 	// not carry a host path strict mode hid; the IDs the live comparison
 	// reads are scrubbed alike, so they still name the items.
+	rs.r.renumber(rs.items)
 	for _, s := range []any{&rs.items, &rs.diags, &rs.bounds, &rs.cover, &rs.sources, &rs.envArgs, &rs.kitArgs} {
 		rs.r.scrub(s, false)
 	}
 	for v, id := range rs.itemOf {
-		rs.itemOf[v] = rs.r.scrubText(id)
+		rs.itemOf[v] = rs.r.id(id)
 	}
 	flagged := map[string]bool{}
 	for _, d := range rs.diags {

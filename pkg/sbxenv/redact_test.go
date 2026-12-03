@@ -611,3 +611,123 @@ func TestStrictHidesAModeAKitArgumentSets(t *testing.T) {
 		t.Errorf("strict output shows the argument as a mode:\n%s", out)
 	}
 }
+
+// referencesResolve fails when a diagnostic or boundary names an item ID
+// the plan does not have, or two items share one.
+func referencesResolve(t *testing.T, p *sbxenv.Plan) {
+	t.Helper()
+	ids := map[string]bool{}
+	for _, it := range p.Items {
+		if ids[it.ID] {
+			t.Errorf("two items share the ID %s", it.ID)
+		}
+		ids[it.ID] = true
+	}
+	for _, d := range p.Diagnostics {
+		if d.ItemID != "" && !ids[d.ItemID] && !strings.HasPrefix(d.ItemID, "kits[") {
+			t.Errorf("diagnostic %s points to %q, which is not an item", d.Code, d.ItemID)
+		}
+	}
+	for _, b := range p.Boundaries {
+		if !ids[b.ItemID] {
+			t.Errorf("boundary %s points to %q, which is not an item", b.Kind, b.ItemID)
+		}
+	}
+}
+
+func TestStrictScrubKeepsItemsApartAndPathsWhole(t *testing.T) {
+	t.Parallel()
+	// Arrange: workspaces whose hidden paths make two IDs alike, a short
+	// host path a lifecycle name repeats, and names that only start like
+	// a hidden path.
+	f := newFixture(t)
+	f.write(t, "sbxenv.yaml", minimal+"workspace: /work/alpha\n"+
+		"additionalWorkspaces:\n  - {path: /work/bravo, target: /work/alpha}\n  - {path: /xy, target: /work/bravo}\n"+
+		"lifecycle:\n  initialize:\n    - name: Prepare /xy, then /xyz and /xy.yaml\n      command: echo\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}})
+
+	// Assert
+	referencesResolve(t, p)
+	it := item(t, p, "lifecycle.initialize[0]")
+	if name, _ := field(it, "name"); name != "Prepare <redacted>, then /xyz and /xy.yaml" {
+		t.Errorf("lifecycle name %q: the host path goes, longer names stay", name)
+	}
+}
+
+func TestStrictHidesWhatTheLiveComparisonShows(t *testing.T) {
+	t.Parallel()
+	// Arrange: an MCP server named like the workspace path, and a
+	// workspace an argument completes, which a lifecycle name repeats.
+	f := newFixture(t)
+	f.write(t, "sbxenv.yaml", minimal+"args:\n  who: {default: CANARYworkspace}\nworkspace: /work/${{ env.args.who }}\n"+
+		"lifecycle:\n  initialize:\n    - name: Prepare /work/CANARYworkspace\n      command: echo\n"+
+		"mcp:\n  servers:\n    - {name: /work/CANARYworkspace, command: srv}\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}})
+
+	// Assert
+	if out := toJSON(t, p); strings.Contains(out, "CANARY") {
+		t.Errorf("strict output names the workspace:\n%s", out)
+	}
+	for _, m := range p.Declared.MCP {
+		if strings.Contains(m.Shown, "CANARY") {
+			t.Errorf("the live comparison shows the MCP server as %q", m.Shown)
+		}
+	}
+}
+
+func TestStrictHidesKitArgumentsInCredentials(t *testing.T) {
+	t.Parallel()
+	// Arrange: phases and proxyManaged set by kit arguments, and a
+	// service an argument names whose binding misses a domain.
+	f := newFixture(t)
+	f.write(t, "k/k.yaml", "schemaVersion: \"3\"\nkind: mixin\nargs:\n  phase: {default: CANARYphase}\n  proxy: {default: CANARYproxy}\n  svc: {default: example}\ncapabilities:\n"+
+		"  - type: com.docker.sandbox/credential@1\n    config:\n      service: \"${{ kit.args.svc }}\"\n      phase: runtime\n"+
+		"      apiKey: {name: EXAMPLE_TOKEN, proxyManaged: \"${{ kit.args.proxy }}\", inject: [{domain: some.test, header: Authorization}]}\n"+
+		"  - type: com.docker.sandbox/credential@1\n    config:\n      service: other\n      phase: [\"${{ kit.args.phase }}\", \"${{ kit.args.phase }}\"]\n"+
+		"      apiKey: {name: OTHER_TOKEN, inject: [{domain: other.test, header: Authorization}]}\n"+
+		"  - type: com.docker.sandbox/ssh-agent@1\n    config: {phase: \"${{ kit.args.phase }}\"}\n")
+	f.write(t, "sbxenv.yaml", minimal+"kits: [./k]\nbindings:\n  example: {apiKey: {domains: [other.test]}}\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}})
+
+	// Assert
+	if out := toJSON(t, p); strings.Contains(out, "CANARY") {
+		t.Errorf("strict output shows a kit argument:\n%s", out)
+	}
+	for _, code := range []string{"BINDING_DOMAIN_MISSING", "CREDENTIAL_INVALID", "SSH_AGENT_INVALID"} {
+		if len(diags(p, code)) == 0 {
+			t.Errorf("no %s: the case does not reach the diagnostic it tests", code)
+		}
+	}
+	referencesResolve(t, p)
+}
+
+func TestAMissingKitDescriptorIsNamedUnlessItsDirectoryIsHidden(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		mode sbxenv.Redaction
+		want string
+	}{
+		{sbxenv.RedactHome, "no kit descriptor (emptykit.yaml,"},
+		{sbxenv.RedactStrict, "no kit descriptor (<redacted>.yaml,"},
+	} {
+		// Arrange: an empty kit directory given by its absolute path.
+		f := newFixture(t)
+		f.write(t, "emptykit/.keep", "")
+		f.write(t, "sbxenv.yaml", minimal+"kits:\n  - source: "+filepath.Join(f.proj, "emptykit")+"\n")
+
+		// Act
+		p := f.resolve(t, run{paths: []string{"."}, opts: sbxenv.ResolveOptions{Redaction: tc.mode}})
+
+		// Assert
+		cov := coverage(p, sbxenv.CoverageKitLoadFailed)
+		if len(cov) != 1 || !strings.Contains(cov[0].Reason, tc.want) {
+			t.Errorf("%s coverage %+v, want a reason with %q", tc.mode, cov, tc.want)
+		}
+	}
+}

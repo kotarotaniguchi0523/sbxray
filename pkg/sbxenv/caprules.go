@@ -257,12 +257,13 @@ func credentialProblems(cfg *vnode) []string {
 		out = append(out, "phase is required and must not be empty")
 	}
 	dup := map[string]bool{}
-	for _, p := range list {
+	shown := phasesShown(ph)
+	for i, p := range list {
 		if p != "install" && p != "runtime" {
-			out = append(out, fmt.Sprintf("phase %q is not install or runtime", p))
+			out = append(out, fmt.Sprintf("phase %q is not install or runtime", shown[i]))
 		}
 		if dup[p] {
-			out = append(out, "phase lists "+p+" twice")
+			out = append(out, "phase lists "+shown[i]+" twice")
 		}
 		dup[p] = true
 	}
@@ -283,6 +284,8 @@ func phases(v *vnode) []string {
 }
 
 // phasesShown is phases in display form, in the same order.
+//
+//declscope:shared // build.go shows credential and ssh-agent phases with it
 func phasesShown(v *vnode) []string {
 	if v == nil {
 		return nil

@@ -136,6 +136,9 @@ func (rs *resolver) fmtPath(v *vnode) string {
 		}
 		return rs.fmtPlain(v)
 	}
+	// The resolved path is recorded too: an argument in it shows as
+	// <redacted>, but text elsewhere can repeat the path it resolves to.
+	rs.r.hidePath(resolveHostPath(v.fileDir, v.val))
 	return rs.r.hostPath(resolveHostPath(v.fileDir, v.disp))
 }
 
@@ -754,7 +757,7 @@ func (rs *resolver) buildCapability(c *capState) {
 		}
 	case "credential@1":
 		svc := rs.r.text(cfg.dstr("service"))
-		ph := phases(cfg.get("phase"))
+		ph := phasesShown(cfg.get("phase"))
 		var parts []string
 		parts = append(parts, "service="+svc, "phase="+strings.Join(ph, ","))
 		ak := cfg.get("apiKey")
@@ -783,7 +786,7 @@ func (rs *resolver) buildCapability(c *capState) {
 		}
 		it := rs.capItem(c, svc+"/"+strings.Join(ph, ","), cfg, strings.Join(parts, " "), risk, why, badges...)
 		if ak != nil {
-			it.Fields = append(it.Fields, Field{"proxyManaged", orDefault(ak.str("proxyManaged"), "false")})
+			it.Fields = append(it.Fields, Field{"proxyManaged", orDefault(rs.r.text(ak.dstr("proxyManaged")), "false")})
 		}
 		if oa != nil {
 			it.Fields = append(it.Fields, Field{"oauth.resourceHosts", strings.Join(oa.get("resourceHosts").dscalars(), ", ")})
@@ -810,7 +813,7 @@ func (rs *resolver) buildCapability(c *capState) {
 				Reason: "a runtime-owned host directory shared by every sandbox that composes this kit; it survives sandbox removal"})
 		}
 	case "ssh-agent@1":
-		ph := phases(cfg.get("phase"))
+		ph := phasesShown(cfg.get("phase"))
 		unrestricted := cfg == nil || cfg.str("unrestricted") != "false"
 		value := "phase=" + strings.Join(ph, ",")
 		risk := SeverityMedium
