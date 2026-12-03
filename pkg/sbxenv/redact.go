@@ -76,7 +76,8 @@ func (r *redactor) hidePath(s string) {
 	if rest, ok := strings.CutPrefix(s, "~"); ok && r.home != "" && (rest == "" || rest[0] == '/' || rest[0] == '\\') {
 		spellings = append(spellings, r.home+rest)
 	}
-	if len(s) > 2 && s[1] == ':' {
+	if len(s) > 2 && s[1] == ':' || strings.HasPrefix(s, "//") || strings.HasPrefix(s, `\\`) {
+		// A drive or UNC path is written with either separator.
 		spellings = append(spellings, strings.ReplaceAll(s, "/", `\`))
 	}
 	for _, v := range spellings {
@@ -103,9 +104,10 @@ func (r *redactor) scrubText(s string) string {
 // longer name (/work/a in /work/ab, x/work/a or ./work/a), but before a
 // separator (/, a space, a dot, so /work/a.yaml and the key path
 // bindings./work/a.apiKey lose it too) and after one, such as a space or
-// the dot of a key path (secrets./work/a), or a / that is not the end of
-// a URL's :// (https://api keeps its host; file:///work/a and the
-// capability ID kit:k/host-mount@1//work/a do not).
+// the dot of a key path (secrets./work/a, ports[0]./work/a), or a / that
+// is not the end of a URL's :// (https://api keeps its host;
+// file:///work/a and the capability ID kit:k/host-mount@1//work/a do
+// not).
 //
 //declscope:private // the matching rule behind scrubText
 func replacePath(s, p string) string {
@@ -129,10 +131,13 @@ func replacePath(s, p string) string {
 			}
 			return ' '
 		}
-		keyDot := i >= 2 && s[i-1] == '.' && s[i-2] != '.' && isName(s[i-2])
+		keyDot := i >= 2 && s[i-1] == '.' && (s[i-2] != '.' && isName(s[i-2]) || s[i-2] == ']')
 		// In https://api the match starts at the second / of ://.
 		authority := i >= 2 && s[i-1] == '/' && s[i-2] == ':'
-		startOK := i == 0 || keyDot || !isName(s[i-1]) && !authority
+		// What follows <redacted> is already relative to a hidden path
+		// (<redacted>/app.yaml keeps its file name).
+		inside := strings.HasSuffix(s[:i], redactedText)
+		startOK := (i == 0 || keyDot || !isName(s[i-1]) && !authority) && !inside
 		endOK := !isName(next(end)) || next(end) == '.'
 		if !startOK || !endOK {
 			b.WriteString(s[:i+1])

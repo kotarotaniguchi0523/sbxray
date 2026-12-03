@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kotarotaniguchi0523/sbxray/internal/loader"
 	"github.com/kotarotaniguchi0523/sbxray/pkg/sbxenv"
 )
 
@@ -352,7 +353,7 @@ func TestStrictHidesHostPathsButKeepsFileNames(t *testing.T) {
 	if !hasItem(strict, "kits[<redacted>]") || !hasItem(strict, "kits[./kits/rel]") {
 		t.Error("an absolute kit source is hidden; a relative one stays")
 	}
-	if local.Invocation.ProjectDir != "~/proj" || local.Meta.Sources[0].Path != "~/proj/sbxenv.yaml" || !hasItem(local, "kits[~/proj/kits/abs]") {
+	if local.Invocation.ProjectDir != filepath.FromSlash("~/proj") || local.Meta.Sources[0].Path != filepath.FromSlash("~/proj/sbxenv.yaml") || !hasItem(local, "kits["+filepath.FromSlash("~/proj/kits/abs")+"]") {
 		t.Errorf("a local view shortens $HOME only: %q %q", local.Invocation.ProjectDir, local.Meta.Sources[0].Path)
 	}
 }
@@ -934,4 +935,64 @@ func TestStrictHidesWhatChecksDeriveFromHiddenValues(t *testing.T) {
 		}
 	}
 	referencesResolve(t, p)
+}
+
+func TestStrictScrubCoversOtherSpellingsAndKeepsFileNames(t *testing.T) {
+	t.Parallel()
+	// Arrange: a UNC workspace repeated with backslashes, the workspace as
+	// a field name after an index, and a file named like the directory.
+	f := newFixture(t)
+	f.write(t, "sbxenv.yaml", minimal+"workspace: //server/share/CANARYunc\n"+
+		"lifecycle:\n  initialize:\n    - name: 'Copy \\\\server\\share\\CANARYunc'\n      command: echo\n"+
+		"additionalWorkspaces:\n  - path: /work/CANARYfield\n"+
+		"ports:\n  - {sandbox: 80, /work/CANARYfield: x}\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}})
+
+	// Assert
+	if out := toJSON(t, p); strings.Contains(out, "CANARY") {
+		t.Errorf("strict output repeats a hidden path:\n%s", out)
+	}
+}
+
+func TestStrictKeepsTheNameOfAFileNamedLikeItsDirectory(t *testing.T) {
+	t.Parallel()
+	// Arrange: /work/work.yaml, whose name repeats the hidden directory's.
+	layers := []sbxenv.LayerInput{{Path: "/work/work.yaml", Content: []byte(minimal), Kind: sbxenv.LayerEnv}}
+
+	// Act
+	p, err := sbxenv.Resolve(layers, sbxenv.ResolveOptions{ProjectDir: "/work", HomeDir: "/work/home"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Assert
+	if got := p.Meta.Sources[0].Path; got != "<redacted>/work.yaml" {
+		t.Errorf("source %q, want the file name kept", got)
+	}
+}
+
+func TestStrictHidesALocalKitDirectoryWithoutAKitLoader(t *testing.T) {
+	t.Parallel()
+	// Arrange: no kit loader, and a lifecycle name that repeats the
+	// absolute directory of a kit beside the project.
+	f := newFixture(t)
+	abs := filepath.ToSlash(filepath.Join(f.home, "CANARYshared", "kit"))
+	f.write(t, "sbxenv.yaml", minimal+"kits: [../CANARYshared/kit]\nlifecycle:\n  initialize:\n    - name: Check "+abs+"\n      command: echo\n")
+	res, err := loader.Load(loader.Request{Paths: []string{"."}, WorkDir: f.proj, HomeDir: f.home})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Act
+	p, err := sbxenv.Resolve(res.Layers, sbxenv.ResolveOptions{ProjectDir: f.proj, HomeDir: f.home})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Assert
+	if name, _ := field(item(t, p, "lifecycle.initialize[0]"), "name"); name != "Check <redacted>" {
+		t.Errorf("lifecycle name %q: the kit directory is hidden", name)
+	}
 }
