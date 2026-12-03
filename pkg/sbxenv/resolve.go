@@ -56,9 +56,9 @@ type resolver struct {
 	lostByArg    map[string][]lostRef
 
 	itemIndex map[string]int
-	// itemOf is the item an entry of a list (additionalWorkspaces, ports,
-	// mcp.servers) became, numbered (#2) as addItem left it, so the
-	// declaration the live comparison reads names the same items.
+	// itemOf is the first item a node became, numbered (#2) as addItem
+	// left it, so the declaration the live comparison reads names the same
+	// items as the plan.
 	itemOf map[*vnode]string
 }
 

@@ -39,5 +39,5 @@ hk のフック（`hk install`）が commit と push のたびに betterleaks・
 
 ## コミットと公開
 
-- コミットメッセージは英語の Conventional Commits（`feat:` `fix:` `build:` `ci:` `docs:` …）で書く。CHANGELOG は、GoReleaser がこの種類で分類して作る。
-- タグ（`v*`）を push すると Release が公開され、取り消しにくい。push の前に利用者の確認を取る。署名は必ず `release.yml` から行う（署名者が変わると、署名者を固定した利用者はその版を受け付けない）。
+- コミットメッセージは英語の Conventional Commits（`feat:` `fix:` `build:` `ci:` `docs:` …）で書く。PR は squash でマージするので、PR のタイトルもこの形にする。release-please がこの種類から次の版（1.0.0 までは `feat` と破壊的変更で minor、`fix` で patch）と `CHANGELOG.md` を決める。
+- リリースは、release-please が開く PR（`chore(main): release x.y.z`）をマージして出す。この PR の CI は承認待ちで作られるので、PR の **Approve workflows to run** で走らせる。マージするとタグと Release が作られ、`release.yml` がタグの上でビルド・署名・アップロードをする。Release ができたのに `release.yml` が動かなかったときは、release-please ワークフローの失敗した `publish` ジョブを再実行する。`publish` が動いていなければ、利用者の確認を取ってから `gh workflow run release.yml --ref vX.Y.Z` をそのタグで実行する（release-please のジョブを再実行しても、新しい Release はないとみなされて起動しない）。公開した版は取り消しにくいので、マージの前に利用者の確認を取る。タグ（`v*`）を手で push しない。署名は必ず `release.yml` からタグの上で行う（署名者が変わると、署名者を固定した利用者はその版を受け付けない）。

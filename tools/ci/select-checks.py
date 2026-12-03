@@ -30,7 +30,8 @@ def checks(path):
         return ALL
     if path.startswith(".github/workflows/"):
         return {"workflows"}
-    if path in {"DESIGN.md", "AGENTS.md", "CLAUDE.md", "README.ja.md", "PRODUCT.md"} or path.startswith(("skills/", "docs/", ".claude/", ".impeccable/")):
+    if path in {"DESIGN.md", "AGENTS.md", "CLAUDE.md", "README.ja.md", "PRODUCT.md", "CHANGELOG.md",
+                "release-please-config.json", ".release-please-manifest.json"} or path.startswith(("skills/", "docs/", ".claude/", ".impeccable/")):
         return set()
     return ALL
 

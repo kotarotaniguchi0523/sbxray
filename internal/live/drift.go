@@ -380,10 +380,6 @@ func Compare(p *sbxenv.Plan, sb *Sandbox, snap *Snapshot, show Paths) Comparison
 				}
 			}
 		}
-		used := map[int]bool{}
-		for i, j := range owner {
-			used[i] = j >= 0
-		}
 		unsure := false
 		for j, dp := range d.Ports {
 			decl := item(dp.ItemID)
@@ -404,8 +400,8 @@ func Compare(p *sbxenv.Plan, sb *Sandbox, snap *Snapshot, show Paths) Comparison
 			// family: the other row is this declaration's too, not an
 			// undeclared listener, and the two together show both.
 			if df == "" && lf != "" {
-				if i := companion(dp, lp, func(i int) bool { return used[i] }); i >= 0 {
-					used[i], lf = true, ""
+				if i := companion(dp, lp, func(i int) bool { return owner[i] >= 0 }); i >= 0 {
+					owner[i], lf = j, ""
 				}
 			}
 			// A row without a protocol confirms neither the transport (tcp,
@@ -452,7 +448,7 @@ func Compare(p *sbxenv.Plan, sb *Sandbox, snap *Snapshot, show Paths) Comparison
 			c.Skipped = append(c.Skipped, "sbx ls --json の行だけでは確かめられない点（通信の種類、PC 側のポート番号、IPv4 と IPv6 の両方で公開されているか）があるポートは、その点を照合していません。")
 		}
 		for i, lp := range sb.Ports {
-			if used[i] {
+			if owner[i] >= 0 {
 				continue
 			}
 			sev := sbxenv.PortExposure(lp.HostIP)
@@ -652,10 +648,7 @@ func isLoopback(ip string) bool {
 	return ip == "" || ip == "127.0.0.1" || ip == "::1" || ip == "localhost"
 }
 
-func isAll(ip string) bool {
-	ip = strings.Trim(ip, "[]")
-	return ip == "0.0.0.0" || ip == "::"
-}
+func isAll(ip string) bool { return sbxenv.PortExposure(ip) == sbxenv.SeverityHigh }
 
 func sameIP(a, b string) bool {
 	if isLoopback(a) && isLoopback(b) {

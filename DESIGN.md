@@ -126,7 +126,8 @@ sbxray/
 
 ### 配布と署名
 
-- GoReleaser: macOS・Windows（amd64 / arm64）の `tar.gz`、チェックサム、CycloneDX の SBOM、ソースのアーカイブを作ります。Linux ではソース（`go install` / Nix）から入れます。
+- release-please（`release-please.yml`）: main に入った Conventional Commits から、次の版と `CHANGELOG.md` を書いたリリース PR を開いておきます。その PR をマージすると、タグと Release（ノート付き）を作り、そのタグで `release.yml` を起動します（`GITHUB_TOKEN` で作ったタグは、それだけではワークフローを起動しないため）。リリース PR の CI は、`GITHUB_TOKEN` が開いた PR として承認待ちで作られるので、メンテナーが承認して走らせます。
+- GoReleaser: macOS・Windows（amd64 / arm64）の `tar.gz`、チェックサム、CycloneDX の SBOM、ソースのアーカイブを作り、release-please が作った Release に上げます。Linux ではソース（`go install` / Nix）から入れます。
 - packslip: 書き込み権限のないジョブが各アーカイブに build provenance を付け、ダイジェストの一覧に keyless 署名した `packslip.sigstore.json` を作ります。mise の `packslip:` backend はこれを検証してから展開します。署名者はタグの上の `release.yml` に固定されます。
 - Nix: `flake.nix`（入力は nixpkgs だけ）がソースからビルドします。中身が正しいことは、署名ではなく `flake.lock`（rev と narHash）と `vendorHash` のハッシュで確かめます。
 

@@ -58,13 +58,6 @@ func (m *Model) buildOverview() {
 		cmp = t.Comparison
 	}
 	used := map[*live.Drift]bool{}
-	// The drifts by the item they are about, looked up once per entry.
-	driftsOf := map[*sbxenv.Item][]*live.Drift{}
-	for i, it := range m.driftItem {
-		if it != nil {
-			driftsOf[it] = append(driftsOf[it], &m.drifts[i])
-		}
-	}
 	byID := map[string]*sbxenv.Item{}
 	for i := range m.plan.Items {
 		byID[m.plan.Items[i].ID] = &m.plan.Items[i]
@@ -107,7 +100,7 @@ func (m *Model) buildOverview() {
 			// The row shows one drift, the worst; any other drift of the
 			// same items is listed with the rest below, so none is lost.
 			for _, it := range items {
-				for _, d := range driftsOf[it] {
+				for _, d := range m.driftsOf[it] {
 					if !used[d] && (r.drift == nil || d.Severity.Rank() > r.drift.Severity.Rank()) {
 						r.drift = d
 					}
@@ -298,7 +291,7 @@ func (m *Model) buildOverview() {
 		for _, it := range net {
 			// A rule sbx disagrees with gets its own row, so the row names
 			// the host and every such drift is reachable from here.
-			if len(driftsOf[it]) > 0 {
+			if len(m.driftsOf[it]) > 0 {
 				drifted = append(drifted, it)
 				continue
 			}
@@ -545,6 +538,16 @@ func (m *Model) jump() {
 // every frame.
 type riskTally struct{ findings, high, medium int }
 
+// add counts a severity the way the rows mark it: high and above, medium.
+func (t *riskTally) add(s sbxenv.Severity) {
+	switch {
+	case s.Rank() >= sbxenv.SeverityHigh.Rank():
+		t.high++
+	case s == sbxenv.SeverityMedium:
+		t.medium++
+	}
+}
+
 func tallyRisks(p *sbxenv.Plan) riskTally {
 	var t riskTally
 	for _, r := range model.RiskList(p) {
@@ -552,12 +555,7 @@ func tallyRisks(p *sbxenv.Plan) riskTally {
 			continue
 		}
 		t.findings++
-		switch {
-		case r.Severity.Rank() >= sbxenv.SeverityHigh.Rank():
-			t.high++
-		case r.Severity == sbxenv.SeverityMedium:
-			t.medium++
-		}
+		t.add(r.Severity)
 	}
 	return t
 }
@@ -676,13 +674,7 @@ func (m *Model) overviewPanes(w, top, ph int) string {
 			case checkMatch, checkSkip:
 				actual = p.muted.Render(trunc(actual, actualW))
 			}
-			s := " " + p.mark(l.sev) + "  " + pad(l.label, labelW) + "  "
-			if live {
-				s += pad(l.declared, declW) + "  " + actual
-			} else {
-				s += trunc(l.declared, declW)
-			}
-			body = append(body, s)
+			body = append(body, cols(p.mark(l.sev), l.label, l.declared, actual))
 		}
 	}
 	if len(body) == 0 {
