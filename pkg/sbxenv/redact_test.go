@@ -353,3 +353,39 @@ func TestStrictHidesHostPathsButKeepsFileNames(t *testing.T) {
 		t.Errorf("a local view shortens $HOME only: %q %q", local.Invocation.ProjectDir, local.Meta.Sources[0].Path)
 	}
 }
+
+func TestStrictHidesHostPathsThatReachOtherFields(t *testing.T) {
+	t.Parallel()
+	// Arrange: the project directory in a sandbox target, an absolute kit
+	// through an argument, two absolute kits with one name, and a mount
+	// written as a list.
+	f := newFixture(t)
+	other := t.TempDir()
+	f.write(t, "sbxenv.yaml", minimal+"args:\n  root:\n    default: "+other+"\n"+
+		"additionalWorkspaces:\n  - path: .\n    target: ${{ env.projectDir }}/src\n"+
+		"kits:\n  - source: ${{ env.args.root }}/private/team/kit\n  - source: "+filepath.Join(f.proj, "a", "kit")+"\n  - source: "+filepath.Join(f.proj, "b", "kit")+"\n"+
+		"mounts:\n  /cache:\n    - "+filepath.Join(f.proj, "cache")+"\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}})
+
+	// Assert
+	if out := toJSON(t, p); strings.Contains(out, f.home) || strings.Contains(out, other) || strings.Contains(out, "/proj") || strings.Contains(out, "private/team") {
+		t.Errorf("strict output names a host path:\n%s", out)
+	}
+	if !hasItem(p, "additionalWorkspaces[<redacted>/src]") {
+		t.Error("the project directory in a target is hidden, the rest of the target stays")
+	}
+	for _, id := range []string{"kits[<redacted>/kit]", "kits[<redacted>/kit#2]", "kits[<redacted>/kit#3]"} {
+		if !hasItem(p, id) {
+			t.Errorf("no item %s: absolute kits keep their name and are numbered", id)
+		}
+	}
+	gaps := map[string]bool{}
+	for _, c := range p.Coverage {
+		gaps[c.Ref] = true
+	}
+	if !gaps["<redacted>/kit#2"] || !gaps["<redacted>/kit#3"] {
+		t.Errorf("coverage %v: each unreadable kit keeps its own gap", gaps)
+	}
+}

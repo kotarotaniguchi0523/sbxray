@@ -381,10 +381,17 @@ func (rs *resolver) convert(n *parser.Node, ls *layerState, path string, expandO
 			resolve := func(hide bool) func(string) exprResult {
 				return func(body string) exprResult {
 					switch body {
-					case "env.projectDir":
-						return exprResult{value: rs.opts.ProjectDir, ok: rs.opts.ProjectDir != ""}
-					case "env.fileDir":
-						return exprResult{value: ls.dir, ok: true}
+					case "env.projectDir", "env.fileDir":
+						dir := rs.opts.ProjectDir
+						if body == "env.fileDir" {
+							dir = ls.dir
+						}
+						if hide && dir != "" {
+							// A host path, hidden even where it lands in a
+							// sandbox path such as a mount target.
+							return exprResult{value: redactedText, ok: true}
+						}
+						return exprResult{value: dir, ok: dir != ""}
 					}
 					if name, ok := envArgRef(body); ok {
 						if av, ok := rs.argValues[name]; ok {

@@ -130,6 +130,10 @@ func (rs *resolver) fmtValue(v *vnode) string {
 
 func (rs *resolver) fmtPath(v *vnode) string {
 	if v.kind != parser.Scalar {
+		if rs.r.strict() {
+			// Malformed (a list or map), but its scalars are still paths.
+			return redactedText
+		}
 		return rs.fmtPlain(v)
 	}
 	return rs.r.hostPath(resolveHostPath(v.fileDir, v.disp))
@@ -245,7 +249,7 @@ func (rs *resolver) fmtWorkspaceEntry(v *vnode) string {
 }
 
 func (rs *resolver) fmtKitEntry(v *vnode) string {
-	out := rs.kitSource(kitSourceDisplay(v))
+	out := rs.showKitSource(v)
 	if args := v.get("args"); args != nil && len(args.keys) > 0 {
 		var parts []string
 		for _, k := range args.keys {

@@ -76,16 +76,18 @@ func (k *kitState) via() []string {
 	return []string{fmt.Sprintf("%s:%d kits[%s]", k.origin.SourceID, k.origin.Line, k.shown)}
 }
 
-// kitSource shows a kit's source as written: a local directory or archive
-// given by an absolute path is a host path, which strict mode hides but for
-// its name; one relative to the environment file stays.
+// showKitSource shows a kits entry's source as written. A source whose
+// resolved value is an absolute host path (also through an argument) is
+// hidden in strict mode but for its last element, which is the kit's
+// handle; one relative to the environment file stays.
 //
 //declscope:shared // build.go shows a kits entry's source the same way
-func (rs *resolver) kitSource(s string) string {
-	if k := classifyKitSource(s); (k == kitLocal || k == kitZip) && isAbsRef(s) {
-		return rs.r.file(s)
+func (rs *resolver) showKitSource(e *vnode) string {
+	shown := kitSourceDisplay(e)
+	if isAbsRef(kitSource(e)) {
+		return rs.r.file(shown)
 	}
-	return rs.r.kitRef(s)
+	return rs.r.kitRef(shown)
 }
 
 // isAbsRef reports whether a local kit source names an absolute host path
@@ -152,8 +154,6 @@ func kitSource(e *vnode) string {
 }
 
 // kitSourceDisplay returns a kit entry's source as it may be shown.
-//
-//declscope:shared // build.go shows the kits entry with it
 func kitSourceDisplay(e *vnode) string {
 	if e.kind == parser.Scalar {
 		return e.disp
@@ -163,6 +163,10 @@ func kitSourceDisplay(e *vnode) string {
 
 //declscope:shared // Resolve runs the kit phase
 func (rs *resolver) expandKits() {
+	// Strict redaction can show two sources alike (<redacted>/kit); they
+	// are numbered as addItem numbers their items, so a diagnostic or a
+	// coverage gap names the right one.
+	seen := map[string]int{}
 	kits := rs.root.get("kits")
 	for _, e := range kits.list() {
 		src := kitSource(e)
@@ -180,7 +184,10 @@ func (rs *resolver) expandKits() {
 		}
 		k.handle = kitHandle(k.kind, src, k.dir)
 		shown := kitSourceDisplay(e)
-		k.shown = rs.kitSource(shown)
+		k.shown = rs.showKitSource(e)
+		if seen[k.shown]++; seen[k.shown] > 1 {
+			k.shown = fmt.Sprintf("%s#%d", k.shown, seen[k.shown])
+		}
 		k.handleShown = kitHandle(k.kind, stripUserinfo(shown), resolveHostPath(srcNode.fileDir, shown))
 		rs.kits = append(rs.kits, k)
 		switch k.kind {
