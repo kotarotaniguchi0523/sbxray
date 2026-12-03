@@ -208,6 +208,8 @@ func (rs *resolver) expandKits() {
 		k.handleShown = kitHandle(k.kind, stripUserinfo(shown), resolveHostPath(srcNode.fileDir, shown))
 		if k.hidden = rs.r.strict() && (isAbsRef(src) || k.kind == kitLocal && dirOnly(src)); k.hidden {
 			k.handleShown = number(seenHandle, redactedText)
+			rs.r.hidePath(k.dir)
+			rs.r.hide(k.handle)
 		}
 		rs.kits = append(rs.kits, k)
 		switch k.kind {
@@ -367,6 +369,7 @@ func (rs *resolver) applyKitArgs() {
 	}
 	for _, f := range rs.opts.KitArgsFiles {
 		id := rs.addSource(Source{Kind: SourceKitArgsFile, Path: rs.r.file(f.Path), SHA256: digest(f.Content), Expanded: true})
+		rs.r.hidePath(filepath.Dir(f.Path))
 		lines, bad := parseArgFile(f.Content, id, "kit-args-file")
 		for _, b := range bad {
 			rs.diag("ARGS_FILE_SYNTAX", LevelError, "args", "each non-empty, non-comment line of a kit args file must be NAME=VALUE", "", b)
@@ -485,6 +488,7 @@ func (rs *resolver) kitVnode(n *parser.Node, k *kitState, p string) *vnode {
 					if name, ok := kitArgRef(body); ok {
 						if av, ok := k.args[name]; ok {
 							if hide {
+								rs.r.hide(av.Value)
 								return exprResult{value: redactedText, ok: true}
 							}
 							return exprResult{value: av.Value, ok: true}
@@ -621,12 +625,12 @@ func (rs *resolver) checkAgent() {
 	for _, k := range rs.kits {
 		if k.handle == agent.val {
 			if k.expanded && k.descKind != "" && k.descKind != "workload" && k.descKind != "set" {
-				rs.diag("AGENT_NOT_WORKLOAD", LevelError, "kits", fmt.Sprintf("agent %q matches kit %s, but that kit is a %s, not a workload", agent.val, k.shown, k.descKind), "agent", agent.origin())
+				rs.diag("AGENT_NOT_WORKLOAD", LevelError, "kits", fmt.Sprintf("agent %q matches kit %s, but that kit is a %s, not a workload", agent.disp, k.shown, k.descKind), "agent", agent.origin())
 			}
 			return
 		}
 	}
 	if builtinAgents[agent.val] || !strings.ContainsAny(agent.val, "/:") {
-		rs.coverage(CoverageBuiltinAgent, agent.val, "the built-in agent workload is supplied by sbx; its own network policy, credentials, and hooks are not shown", agent.origin())
+		rs.coverage(CoverageBuiltinAgent, agent.disp, "the built-in agent workload is supplied by sbx; its own network policy, credentials, and hooks are not shown", agent.origin())
 	}
 }

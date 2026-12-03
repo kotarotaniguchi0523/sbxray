@@ -2,7 +2,9 @@
 package sbxenv
 
 import (
+	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -16,6 +18,11 @@ type redactor struct {
 	//
 	//declscope:private // only the redactor's own methods match homes
 	homes []string
+	// hidden holds what strict mode hid where it was shown (argument
+	// values, host directories), for scrub.
+	//
+	//declscope:private // filled by hide and hidePath, read by scrub
+	hidden []string
 }
 
 func newRedactor(mode Redaction, home string, aliases []string) *redactor {
@@ -39,6 +46,90 @@ func newRedactor(mode Redaction, home string, aliases []string) *redactor {
 
 // redactedText replaces a hidden value.
 const redactedText = "<redacted>"
+
+// minHidden is the shortest argument value scrub removes: shorter ones
+// match ordinary words and numbers in the plan's own text.
+//
+//declscope:private // the threshold behind hide
+const minHidden = 6
+
+// hide records an argument value strict mode hides, so scrub can remove it
+// from text it reached through the resolved value (a diagnostic, an ID, a
+// file name derived from it).
+func (r *redactor) hide(s string) {
+	if len(s) >= minHidden {
+		r.record(s)
+	}
+}
+
+// hidePath records a host directory strict mode hides, as hide does. The
+// root of a drive is too short to be told from the plan's own text.
+func (r *redactor) hidePath(s string) {
+	if s = strings.TrimRight(s, `/\`); len(s) >= 4 {
+		r.record(s, strings.ReplaceAll(s, `\`, "/"))
+	}
+}
+
+// record adds each value and the form path gives it, which is how text
+// built from it shows it: /home/me/proj also appears as ~/proj.
+//
+//declscope:private // shared by hide and hidePath
+func (r *redactor) record(vals ...string) {
+	if !r.strict() {
+		return
+	}
+	for _, v := range vals {
+		r.hidden = append(r.hidden, v)
+		if short := r.path(v); short != v && len(short) >= 3 {
+			r.hidden = append(r.hidden, short)
+		}
+	}
+}
+
+// scrubText removes every recorded value from s, longest first.
+func (r *redactor) scrubText(s string) string {
+	for _, h := range r.hidden {
+		s = strings.ReplaceAll(s, h, redactedText)
+	}
+	return s
+}
+
+// scrub removes every recorded value from the strings v points to, but
+// the static documentation. Values enter the plan through the redactor's
+// display forms; this is the last guard for text built from a resolved
+// value instead.
+func (r *redactor) scrub(v any) {
+	if !r.strict() || len(r.hidden) == 0 {
+		return
+	}
+	sort.Slice(r.hidden, func(i, j int) bool { return len(r.hidden[i]) > len(r.hidden[j]) })
+	r.hidden = slices.Compact(r.hidden)
+	r.scrubValue(reflect.ValueOf(v))
+}
+
+//declscope:private // the walk behind scrub
+func (r *redactor) scrubValue(v reflect.Value) {
+	switch v.Kind() {
+	case reflect.Pointer, reflect.Interface:
+		if !v.IsNil() {
+			r.scrubValue(v.Elem())
+		}
+	case reflect.Struct:
+		for i := range v.NumField() {
+			if f := v.Type().Field(i); f.IsExported() && f.Name != "Doc" {
+				r.scrubValue(v.Field(i))
+			}
+		}
+	case reflect.Slice, reflect.Array:
+		for i := range v.Len() {
+			r.scrubValue(v.Index(i))
+		}
+	case reflect.String:
+		if v.CanSet() {
+			v.SetString(r.scrubText(v.String()))
+		}
+	}
+}
 
 func (r *redactor) strict() bool { return r.mode == RedactStrict }
 

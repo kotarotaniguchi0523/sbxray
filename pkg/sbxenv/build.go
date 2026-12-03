@@ -1005,6 +1005,8 @@ func phaseReason(ph string) string {
 
 // portKey is the display form of a port's identity: sandbox port and
 // effective protocol.
+//
+//declscope:shared // analyze.go names a port in its diagnostics the same way
 func (rs *resolver) portKey(v *vnode) string {
 	proto := strings.ToLower(v.dstr("protocol"))
 	if proto == "" {

@@ -86,6 +86,9 @@ func Resolve(layers []LayerInput, opts ResolveOptions) (*Plan, error) {
 		itemOf:       map[*vnode]string{},
 		skippedItems: map[string]bool{},
 	}
+	for _, d := range append([]string{opts.ProjectDir, opts.HomeDir}, opts.HomeAliases...) {
+		rs.r.hidePath(d)
+	}
 	if err := rs.parseLayers(layers); err != nil {
 		return nil, err
 	}
@@ -146,6 +149,7 @@ func (rs *resolver) parseLayers(layers []LayerInput) error {
 		}
 		id := fmt.Sprintf("L%d", i+1)
 		rs.addSource(Source{ID: id, Kind: kind, Path: rs.r.file(in.Path), SHA256: digest(in.Content), Layer: i + 1, Expanded: true})
+		rs.r.hidePath(filepath.Dir(in.Path))
 		res, err := parser.Parse(in.Content)
 		if err != nil {
 			return &ParseError{Path: rs.r.file(in.Path), Err: err}
@@ -310,6 +314,7 @@ func (rs *resolver) resolveEnvArgs() {
 	var supplied []argLine
 	for _, f := range rs.opts.EnvArgsFiles {
 		id := rs.addSource(Source{Kind: SourceEnvArgsFile, Path: rs.r.file(f.Path), SHA256: digest(f.Content), Expanded: true})
+		rs.r.hidePath(filepath.Dir(f.Path))
 		lines, bad := parseArgFile(f.Content, id, "env-args-file")
 		for _, b := range bad {
 			rs.diag("ARGS_FILE_SYNTAX", LevelError, "args", "each non-empty, non-comment line of an args file must be NAME=VALUE", "", b)
@@ -333,6 +338,7 @@ func (rs *resolver) resolveEnvArgs() {
 		d := rs.argDecls[name]
 		if d.def != nil {
 			rs.argValues[name] = &ArgValue{Name: name, Value: *d.def, From: "default", Origin: d.defOrigin}
+			rs.r.hide(*d.def)
 		}
 	}
 	for _, s := range supplied {
@@ -343,6 +349,7 @@ func (rs *resolver) resolveEnvArgs() {
 		}
 		_ = d
 		rs.argValues[s.name] = &ArgValue{Name: s.name, Value: s.value, From: s.from, Origin: s.origin}
+		rs.r.hide(s.value)
 	}
 	for _, name := range rs.argOrder {
 		d := rs.argDecls[name]

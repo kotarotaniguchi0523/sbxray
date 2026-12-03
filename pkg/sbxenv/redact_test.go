@@ -1,6 +1,7 @@
 package sbxenv_test
 
 import (
+	"cmp"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -410,5 +411,59 @@ func TestStrictHidesTheNameOfAKitTakenFromItsDirectory(t *testing.T) {
 	}
 	if !hasItem(p, "kits[.]") || !hasItem(p, "kit:<redacted>/network-policy@1/runtime.allow/example.com") {
 		t.Error("the kit is still listed and expanded, by a hidden handle")
+	}
+}
+
+func TestStrictHidesHostTextThatReachesDiagnostics(t *testing.T) {
+	t.Parallel()
+	canaryKit := "schemaVersion: \"3\"\nkind: mixin\ncapabilities:\n  - type: com.docker.sandbox/network-policy@1\n    config:\n      runtime:\n        allow: [\"example.com\"]\n"
+	argKit := "schemaVersion: \"3\"\nkind: mixin\nargs:\n  x:\n    default: none\ncapabilities:\n" +
+		"  - type: com.docker.sandbox/host-mount@1\n    config: {path: \"${{ kit.args.x }}\", mode: \"${{ kit.args.x }}\"}\n" +
+		"  - type: com.docker.sandbox/host-mount@1\n    config: {path: \"${{ kit.args.x }}\"}\n" +
+		"  - type: com.docker.sandbox/ssh-agent@1\n    config: {phase: \"${{ kit.args.x }}\"}\n"
+	for _, tc := range []struct {
+		name, env string
+		files     map[string]string
+		args      []string
+		dir, code string // where the environment file is, and a diagnostic it must raise
+	}{
+		{"mcp name and port from the project directory", minimal +
+			"mcp:\n  servers:\n    - name: ${{ env.fileDir }}\n" +
+			"ports:\n  - sandbox: ${{ env.projectDir }}\n    hostIP: 0.0.0.0\n", nil, nil, "", "MCP_SOURCE_COUNT"},
+		{"a relative kit named by an argument", minimal + "args:\n  leaf: {}\nkits:\n  - source: ./${{ env.args.leaf }}\n",
+			map[string]string{"CANARYleaf/CANARYleaf.yaml": canaryKit}, []string{"leaf=CANARYleaf"}, "", ""},
+		{"an agent named by an argument matches a kit at .", "schemaVersion: \"1\"\nagent: ${{ env.args.agent }}\nargs:\n  agent: {}\nkits:\n  - source: .\n",
+			map[string]string{"CANARYagent/CANARYagent.yaml": canaryKit}, []string{"agent=CANARYagent"}, "CANARYagent", "AGENT_NOT_WORKLOAD"},
+		{"a built-in agent named by an argument", "schemaVersion: \"1\"\nagent: ${{ env.args.agent }}\nargs:\n  agent: {}\n",
+			nil, []string{"agent=CANARYagent"}, "", ""},
+		{"kit capabilities fed the project directory", minimal + "kits:\n  - source: ./k\n    args:\n      x: ${{ env.projectDir }}\n",
+			map[string]string{"k/k.yaml": argKit}, nil, "", "HOST_MOUNT_CONFLICT"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			// Arrange
+			f := newFixture(t)
+			for rel, body := range tc.files {
+				f.write(t, rel, body)
+			}
+			dir := cmp.Or(tc.dir, ".")
+			f.write(t, dir+"/sbxenv.yaml", tc.env)
+
+			// Act
+			p := f.resolve(t, run{paths: []string{dir}, opts: sbxenv.ResolveOptions{EnvArgs: tc.args}})
+
+			// Assert
+			if out := toJSON(t, p); strings.Contains(out, "CANARY") || strings.Contains(out, f.home) || strings.Contains(out, "/proj") {
+				t.Errorf("strict output names host text:\n%s", out)
+			}
+			if tc.code != "" && len(diags(p, tc.code)) == 0 {
+				t.Errorf("no %s: the case does not reach the diagnostic it tests", tc.code)
+			}
+			for _, d := range p.Diagnostics {
+				if d.ItemID != "" && !hasItem(p, d.ItemID) && !strings.HasPrefix(d.ItemID, "kits[") {
+					t.Errorf("diagnostic %s points to %q, which is not an item", d.Code, d.ItemID)
+				}
+			}
+		})
 	}
 }

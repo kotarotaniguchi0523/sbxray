@@ -77,7 +77,7 @@ func (rs *resolver) checkValues() {
 		rs.diag("SKILLS_READWRITE", LevelWarning, "boundary", "sandboxOptions.skills: readwrite lets this sandbox modify the host's shared skills store, which other sandboxes and agents read", "sandboxOptions.skills", v.origin())
 	}
 	for _, e := range rs.root.get("ports").list() {
-		key := "ports[" + listKey("ports", e) + "]"
+		key := "ports[" + rs.portKey(e) + "]"
 		if p := strings.ToLower(e.str("protocol")); p != "" && !slices.Contains([]string{"tcp", "tcp4", "tcp6", "udp", "udp4", "udp6"}, p) {
 			rs.diag("INVALID_VALUE", LevelError, "schema", "ports[].protocol must be tcp, tcp4, tcp6, udp, udp4, or udp6", key, e.origin())
 		}
@@ -96,7 +96,8 @@ func (rs *resolver) checkValues() {
 			}
 		}
 		if n != 1 {
-			rs.diag("MCP_SOURCE_COUNT", LevelError, "schema", fmt.Sprintf("mcp.servers[%s] must set exactly one of url or command", e.str("name")), "mcp.servers["+e.str("name")+"]", e.origin())
+			id := "mcp.servers[" + rs.r.text(e.dstr("name")) + "]"
+			rs.diag("MCP_SOURCE_COUNT", LevelError, "schema", id+" must set exactly one of url or command", id, e.origin())
 		}
 	}
 	checkSource := func(id string, v *vnode) {
@@ -535,6 +536,15 @@ func (rs *resolver) checkSSHAndOthers() {
 //
 //declscope:shared // Resolve returns the Plan assembled here
 func (rs *resolver) finish() *Plan {
+	// Text built from a resolved value instead of its display form must
+	// not carry what strict mode hid; the IDs the live comparison reads
+	// are scrubbed alike, so they still name the items.
+	for _, s := range []any{&rs.items, &rs.diags, &rs.bounds, &rs.cover, &rs.sources, &rs.envArgs, &rs.kitArgs} {
+		rs.r.scrub(s)
+	}
+	for v, id := range rs.itemOf {
+		rs.itemOf[v] = rs.r.scrubText(id)
+	}
 	flagged := map[string]bool{}
 	for _, d := range rs.diags {
 		if d.ItemID != "" && d.Level != LevelInfo {
@@ -590,6 +600,7 @@ func (rs *resolver) finish() *Plan {
 		Coverage:    nonNil(rs.cover),
 		Diagnostics: nonNil(rs.diags),
 	}
+	rs.r.scrub(&p.Invocation)
 	p.Summary = Summarize(p)
 	p.Declared = rs.declared()
 	return p
