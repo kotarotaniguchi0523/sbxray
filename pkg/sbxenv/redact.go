@@ -2,6 +2,7 @@
 package sbxenv
 
 import (
+	"cmp"
 	"reflect"
 	"regexp"
 	"slices"
@@ -50,7 +51,8 @@ const redactedText = "<redacted>"
 // hidePath records a host path strict mode hides, so scrub can remove it
 // from text that reached it some other way (a diagnostic built from a
 // resolved value, a description that repeats it). Only absolute paths are
-// recorded, in each spelling text can give them (/home/me/proj, ~/proj);
+// recorded, in each spelling text can give them (one under $HOME also as
+// ~/proj);
 // the root of a drive is too short to be told from the plan's own text.
 // Argument values are not: they can be any word, such as a level or a key
 // the plan uses, so they are hidden where they are shown instead.
@@ -77,35 +79,45 @@ func (r *redactor) scrubText(s string) string {
 // scrub removes every recorded value from the strings v points to, but
 // the static documentation. Values enter the plan through the redactor's
 // display forms; this is the last guard for text built from a resolved
-// value instead.
-func (r *redactor) scrub(v any) {
+// value instead. With idsOnly it rewrites only ItemID fields, for a
+// structure that keeps resolved values but names the plan's items.
+func (r *redactor) scrub(v any, idsOnly bool) {
 	if !r.strict() || len(r.hidden) == 0 {
 		return
 	}
-	sort.Slice(r.hidden, func(i, j int) bool { return len(r.hidden[i]) > len(r.hidden[j]) })
+	// Longest first, so a path is replaced before its parent; equal ones
+	// sort together, so Compact drops every repeat.
+	slices.SortFunc(r.hidden, func(a, b string) int {
+		return cmp.Or(cmp.Compare(len(b), len(a)), strings.Compare(a, b))
+	})
 	r.hidden = slices.Compact(r.hidden)
-	r.scrubValue(reflect.ValueOf(v))
+	r.scrubValue(reflect.ValueOf(v), idsOnly)
 }
 
 //declscope:private // the walk behind scrub
-func (r *redactor) scrubValue(v reflect.Value) {
+func (r *redactor) scrubValue(v reflect.Value, idsOnly bool) {
 	switch v.Kind() {
 	case reflect.Pointer, reflect.Interface:
 		if !v.IsNil() {
-			r.scrubValue(v.Elem())
+			r.scrubValue(v.Elem(), idsOnly)
 		}
 	case reflect.Struct:
 		for i := range v.NumField() {
-			if f := v.Type().Field(i); f.IsExported() && f.Name != "Doc" {
-				r.scrubValue(v.Field(i))
+			f := v.Type().Field(i)
+			switch {
+			case !f.IsExported() || f.Name == "Doc":
+			case f.Name == "ItemID" && f.Type.Kind() == reflect.String:
+				r.scrubValue(v.Field(i), false)
+			default:
+				r.scrubValue(v.Field(i), idsOnly)
 			}
 		}
 	case reflect.Slice, reflect.Array:
 		for i := range v.Len() {
-			r.scrubValue(v.Index(i))
+			r.scrubValue(v.Index(i), idsOnly)
 		}
 	case reflect.String:
-		if v.CanSet() {
+		if v.CanSet() && !idsOnly {
 			v.SetString(r.scrubText(v.String()))
 		}
 	}

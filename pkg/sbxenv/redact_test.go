@@ -594,3 +594,20 @@ func TestStrictKeepsThePlanStructureWhenArgumentsShareItsWords(t *testing.T) {
 		}
 	}
 }
+
+func TestStrictHidesAModeAKitArgumentSets(t *testing.T) {
+	t.Parallel()
+	// Arrange
+	f := newFixture(t)
+	f.write(t, "k/k.yaml", "schemaVersion: \"3\"\nkind: mixin\nargs:\n  mode:\n    default: \"0700\"\ncapabilities:\n"+
+		"  - type: com.docker.sandbox/host-mount@1\n    config: {path: /home/agent/.cache/k, mode: \"${{ kit.args.mode }}\"}\n")
+	f.write(t, "sbxenv.yaml", minimal+"kits:\n  - source: ./k\n    args:\n      mode: \"7531\"\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}})
+
+	// Assert
+	if out := toJSON(t, p); strings.Contains(out, "7531") {
+		t.Errorf("strict output shows the argument as a mode:\n%s", out)
+	}
+}

@@ -541,7 +541,7 @@ func (rs *resolver) finish() *Plan {
 	// not carry a host path strict mode hid; the IDs the live comparison
 	// reads are scrubbed alike, so they still name the items.
 	for _, s := range []any{&rs.items, &rs.diags, &rs.bounds, &rs.cover, &rs.sources, &rs.envArgs, &rs.kitArgs} {
-		rs.r.scrub(s)
+		rs.r.scrub(s, false)
 	}
 	for v, id := range rs.itemOf {
 		rs.itemOf[v] = rs.r.scrubText(id)
@@ -601,9 +601,10 @@ func (rs *resolver) finish() *Plan {
 		Coverage:    nonNil(rs.cover),
 		Diagnostics: nonNil(rs.diags),
 	}
-	rs.r.scrub(&p.Invocation)
+	rs.r.scrub(&p.Invocation, false)
 	p.Summary = Summarize(p)
 	p.Declared = rs.declared()
+	rs.r.scrub(p.Declared, true)
 	return p
 }
 

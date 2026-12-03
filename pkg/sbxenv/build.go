@@ -799,7 +799,7 @@ func (rs *resolver) buildCapability(c *capState) {
 	case "host-mount@1":
 		p := rs.r.text(cfg.dstr("path"))
 		it := rs.capItem(c, p, cfg.get("path"), p, SeverityHigh, "あなたの PC のフォルダを sandbox と読み書き可能で共有し、sandbox を削除してもデータが残ります。", BadgeRW, BadgePersist)
-		if m := cfg.str("mode"); m != "" {
+		if m := rs.r.text(cfg.dstr("mode")); m != "" {
 			it.Fields = append(it.Fields, Field{"mode", m})
 		}
 		if bound := rs.root.get("mounts").get(cfg.str("path")); bound != nil {
@@ -864,7 +864,7 @@ func (rs *resolver) buildCapability(c *capState) {
 		}
 		for i, f := range cfg.get("files").list() {
 			it := rs.capItem(c, fmt.Sprintf("files[%d]", i), f, rs.r.text(f.dstr("path")), SeverityInfo, "sandbox の中にファイルを書き込む設定です。")
-			if m := f.str("mode"); m != "" {
+			if m := rs.r.text(f.dstr("mode")); m != "" {
 				it.Fields = append(it.Fields, Field{"mode", m})
 			}
 		}
