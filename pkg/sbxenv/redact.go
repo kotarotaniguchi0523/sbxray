@@ -81,7 +81,9 @@ func (r *redactor) hidePath(s string) {
 	}
 	if len(s) > 2 && s[1] == ':' || strings.HasPrefix(s, "//") || strings.HasPrefix(s, `\\`) {
 		// A drive or UNC path is written with either separator.
-		spellings = append(spellings, strings.ReplaceAll(s, "/", `\`))
+		for _, v := range spellings[1:3] {
+			spellings = append(spellings, strings.ReplaceAll(v, "/", `\`))
+		}
 	}
 	for _, v := range spellings {
 		for _, w := range []string{v, r.path(v)} {

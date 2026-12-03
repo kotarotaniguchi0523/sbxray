@@ -1013,3 +1013,22 @@ func TestStrictNeverScrubsAWordACleanedPathLeaves(t *testing.T) {
 		t.Error("the summary counts no warnings, so --fail-on=warning would pass")
 	}
 }
+
+func TestStrictHidesACleanedWindowsPath(t *testing.T) {
+	t.Parallel()
+	// Arrange: a Windows workspace that cleans to a directory a target
+	// repeats with backslashes.
+	f := newFixture(t)
+	f.write(t, "sbxenv.yaml", minimal+"args:\n  project: {}\n"+
+		"workspace: 'C:\\projects\\staging\\..\\${{ env.args.project }}'\n"+
+		"additionalWorkspaces:\n  - {path: /work/other, target: 'C:\\projects\\WinCANARY\\assets'}\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}, opts: sbxenv.ResolveOptions{EnvArgs: []string{"project=WinCANARY"}}})
+
+	// Assert
+	if out := toJSON(t, p); strings.Contains(out, "CANARY") {
+		t.Errorf("strict output shows the cleaned path:\n%s", out)
+	}
+	referencesResolve(t, p)
+}
