@@ -2,6 +2,7 @@ package sbxenv_test
 
 import (
 	"cmp"
+	"fmt"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -809,5 +810,37 @@ func TestHomeModeDoesNotNumberKitsAlike(t *testing.T) {
 		if strings.Contains(c.Ref, "#") {
 			t.Errorf("coverage ref %q: only strict redaction numbers kits it shows alike", c.Ref)
 		}
+	}
+}
+
+func TestStrictKeepsURLsAndKitsApart(t *testing.T) {
+	t.Parallel()
+	// Arrange: a workspace /api and a URL whose host is api; a hidden
+	// kit and one an argument names, which both show as <redacted>.
+	f := newFixture(t)
+	kit := "schemaVersion: \"3\"\nkind: mixin\ncapabilities:\n  - type: com.docker.sandbox/network-policy@1\n    config:\n      runtime:\n        allow: [\"%s.example\"]\n"
+	f.write(t, "abskit/abskit.yaml", fmt.Sprintf(kit, "one"))
+	f.write(t, "argkit/argkit.yaml", fmt.Sprintf(kit, "two"))
+	f.write(t, "sbxenv.yaml", minimal+"workspace: /api\nargs:\n  team: {default: argkit}\n"+
+		"kits:\n  - source: "+filepath.Join(f.proj, "abskit")+"\n  - source: ./${{ env.args.team }}\n"+
+		"mcp:\n  servers:\n    - {name: remote, url: \"https://api:8443/sse\"}\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}})
+
+	// Assert
+	if out := toJSON(t, p); !strings.Contains(out, "https://api:8443") {
+		t.Errorf("the URL lost its host:\n%s", out)
+	}
+	kits := map[string]string{}
+	for _, it := range p.Items {
+		for _, host := range []string{"one.example", "two.example"} {
+			if it.Kit != "" && strings.Contains(it.Value, host) {
+				kits[host] = it.Kit
+			}
+		}
+	}
+	if len(kits) != 2 || kits["one.example"] == kits["two.example"] {
+		t.Errorf("capabilities by kit %v: two kits shown alike keep their own handles", kits)
 	}
 }

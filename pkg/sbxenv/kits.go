@@ -217,8 +217,13 @@ func (rs *resolver) expandKits() {
 		}
 		k.handleShown = kitHandle(k.kind, stripUserinfo(shown), resolveHostPath(srcNode.fileDir, shown))
 		if k.hidden = rs.r.strict() && (isAbsRef(src) || k.kind == kitLocal && dirOnly(src)); k.hidden {
-			k.handleShown = number(seenHandle, redactedText)
+			k.handleShown = redactedText
 			rs.r.hidePath(k.dir)
+		}
+		if strings.Contains(k.handleShown, redactedText) {
+			// A hidden kit and one an argument names can both show as
+			// <redacted>; their capabilities must not look like one kit's.
+			k.handleShown = number(seenHandle, k.handleShown)
 		}
 		rs.kits = append(rs.kits, k)
 		switch k.kind {

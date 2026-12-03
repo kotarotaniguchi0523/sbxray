@@ -93,10 +93,14 @@ func (r *redactor) scrubText(s string) string {
 // longer name (/work/a in /work/ab, x/work/a or ./work/a), but before a
 // separator (/, a space, a dot, so /work/a.yaml and the key path
 // bindings./work/a.apiKey lose it too) and after one, such as a space or
-// the dot of a key path (secrets./work/a).
+// the dot of a key path (secrets./work/a). A / before it means it
+// continues a longer path or a URL (https://api), so it stays there.
 //
 //declscope:private // the matching rule behind scrubText
 func replacePath(s, p string) string {
+	if !strings.Contains(s, p) {
+		return s
+	}
 	isName := func(c byte) bool {
 		return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '-' || c == '.' || c == '~'
 	}
@@ -115,7 +119,7 @@ func replacePath(s, p string) string {
 			return ' '
 		}
 		keyDot := i >= 2 && s[i-1] == '.' && s[i-2] != '.' && isName(s[i-2])
-		startOK := i == 0 || keyDot || !isName(s[i-1])
+		startOK := i == 0 || keyDot || !isName(s[i-1]) && s[i-1] != '/' && s[i-1] != '\\'
 		endOK := !isName(next(end)) || next(end) == '.'
 		if !startOK || !endOK {
 			b.WriteString(s[:i+1])
