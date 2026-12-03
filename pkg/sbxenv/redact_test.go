@@ -647,7 +647,7 @@ func TestStrictScrubKeepsItemsApartAndPathsWhole(t *testing.T) {
 	f := newFixture(t)
 	f.write(t, "sbxenv.yaml", minimal+"workspace: /work/alpha\n"+
 		"additionalWorkspaces:\n  - {path: /work/bravo, target: /work/alpha}\n  - {path: /xy, target: /work/bravo}\n"+
-		"lifecycle:\n  initialize:\n    - name: Prepare /xy, then /xyz and /xy.yaml\n      command: echo\n")
+		"lifecycle:\n  initialize:\n    - name: Prepare /xy, then /xyz, ./xy/report and /xy.yaml\n      command: echo\n")
 
 	// Act
 	p := f.resolve(t, run{paths: []string{"."}})
@@ -655,8 +655,8 @@ func TestStrictScrubKeepsItemsApartAndPathsWhole(t *testing.T) {
 	// Assert
 	referencesResolve(t, p)
 	it := item(t, p, "lifecycle.initialize[0]")
-	if name, _ := field(it, "name"); name != "Prepare <redacted>, then /xyz and /xy.yaml" {
-		t.Errorf("lifecycle name %q: the host path goes, longer names stay", name)
+	if name, _ := field(it, "name"); name != "Prepare <redacted>, then /xyz, ./xy/report and <redacted>.yaml" {
+		t.Errorf("lifecycle name %q: the host path goes, also before a dot; longer and relative names stay", name)
 	}
 }
 
@@ -699,7 +699,7 @@ func TestStrictHidesKitArgumentsInCredentials(t *testing.T) {
 		"      apiKey: {name: EXAMPLE_TOKEN, proxyManaged: \"${{ kit.args.proxy }}\", inject: [{domain: some.test, header: Authorization}]}\n"+
 		"  - type: com.docker.sandbox/credential@1\n    config:\n      service: other\n      phase: [\"${{ kit.args.phase }}\", \"${{ kit.args.phase }}\"]\n"+
 		"      apiKey: {name: OTHER_TOKEN, inject: [{domain: other.test, header: Authorization}]}\n"+
-		"  - type: com.docker.sandbox/ssh-agent@1\n    config: {phase: \"${{ kit.args.phase }}\"}\n")
+		"  - type: com.docker.sandbox/ssh-agent@1\n    config: {phase: [\"${{ kit.args.phase }}\", \"${{ kit.args.phase }}\"]}\n")
 	f.write(t, "sbxenv.yaml", minimal+"kits: [./k]\nbindings:\n  example: {apiKey: {domains: [other.test]}}\n")
 
 	// Act
@@ -738,6 +738,76 @@ func TestAMissingKitDescriptorIsNamedUnlessItsDirectoryIsHidden(t *testing.T) {
 		cov := coverage(p, sbxenv.CoverageKitLoadFailed)
 		if len(cov) != 1 || !strings.Contains(cov[0].Reason, tc.want) {
 			t.Errorf("%s coverage %+v, want a reason with %q", tc.mode, cov, tc.want)
+		}
+	}
+}
+
+func TestStrictHidesNamesThatRepeatAHiddenPath(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, env string
+		args      []string
+	}{
+		{"a binding service", "workspace: /work/CANARYkey\nbindings:\n  /work/CANARYkey: {apiKey: {domains: [x.test]}}\n", nil},
+		{"a ZIP kit an argument names", "args:\n  archive: {}\nkits:\n  - source: ${{ env.args.archive }}\nmcp:\n  servers:\n    - {name: /outside/CANARYarchive.zip, command: srv}\n",
+			[]string{"archive=/outside/CANARYarchive.zip"}},
+		{"a Windows kit in the other spelling", "kits:\n  - source: C:/example/CANARYwindows.zip\nmcp:\n  servers:\n    - {name: 'C:\\example\\CANARYwindows.zip', command: srv}\n", nil},
+		{"a workspace written with ~", "workspace: ~/CANARYtilde\nmcp:\n  servers:\n    - {name: ~/CANARYtilde, command: srv}\n", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			// Arrange
+			f := newFixture(t)
+			f.write(t, "sbxenv.yaml", minimal+tc.env)
+
+			// Act
+			p := f.resolve(t, run{paths: []string{"."}, opts: sbxenv.ResolveOptions{EnvArgs: tc.args}})
+
+			// Assert
+			if out := toJSON(t, p); strings.Contains(out, "CANARY") {
+				t.Errorf("strict output repeats a hidden path:\n%s", out)
+			}
+			referencesResolve(t, p)
+		})
+	}
+}
+
+func TestStrictLiveComparisonNamesEachRenumberedItem(t *testing.T) {
+	t.Parallel()
+	// Arrange: two workspaces whose IDs the scrub makes alike.
+	f := newFixture(t)
+	f.write(t, "sbxenv.yaml", minimal+"args:\n  t: {default: /sandbox/second}\nworkspace: /work/alpha\n"+
+		"additionalWorkspaces:\n  - {path: /work/bravo, target: /work/alpha}\n  - {path: /work/charlie, target: \"${{ env.args.t }}\"}\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}})
+
+	// Assert
+	var got []string
+	for _, w := range p.Declared.Workspaces {
+		if !w.Primary {
+			got = append(got, w.ItemID)
+		}
+	}
+	if want := []string{"additionalWorkspaces[<redacted>]", "additionalWorkspaces[<redacted>]#2"}; !slices.Equal(got, want) {
+		t.Errorf("the live comparison names %v, want %v", got, want)
+	}
+	referencesResolve(t, p)
+}
+
+func TestHomeModeDoesNotNumberKitsAlike(t *testing.T) {
+	t.Parallel()
+	// Arrange: two Git kits that differ only in their credentials.
+	f := newFixture(t)
+	f.write(t, "sbxenv.yaml", minimal+"kits:\n  - https://a:PSEUDOTOKEN1@git.example/repo.git\n  - https://b:PSEUDOTOKEN2@git.example/repo.git\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}, opts: sbxenv.ResolveOptions{Redaction: sbxenv.RedactHome}})
+
+	// Assert
+	for _, c := range coverage(p, sbxenv.CoverageRemoteKit) {
+		if strings.Contains(c.Ref, "#") {
+			t.Errorf("coverage ref %q: only strict redaction numbers kits it shows alike", c.Ref)
 		}
 	}
 }

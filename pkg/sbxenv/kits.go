@@ -91,7 +91,8 @@ func (k *kitState) via() []string {
 //declscope:shared // build.go shows a kits entry's source the same way
 func (rs *resolver) showKitSource(e *vnode) string {
 	shown := kitSourceDisplay(e)
-	if isAbsRef(kitSource(e)) {
+	if src := kitSource(e); isAbsRef(src) {
+		rs.r.hidePath(src)
 		return rs.r.hostPath(stripUserinfo(shown))
 	}
 	return rs.r.kitRef(shown)
@@ -211,7 +212,9 @@ func (rs *resolver) expandKits() {
 		}
 		k.handle = kitHandle(k.kind, src, k.dir)
 		shown := kitSourceDisplay(e)
-		k.shown = number(seen, rs.showKitSource(e))
+		if k.shown = rs.showKitSource(e); rs.r.strict() {
+			k.shown = number(seen, k.shown)
+		}
 		k.handleShown = kitHandle(k.kind, stripUserinfo(shown), resolveHostPath(srcNode.fileDir, shown))
 		if k.hidden = rs.r.strict() && (isAbsRef(src) || k.kind == kitLocal && dirOnly(src)); k.hidden {
 			k.handleShown = number(seenHandle, redactedText)

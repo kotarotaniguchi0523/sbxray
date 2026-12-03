@@ -544,9 +544,6 @@ func (rs *resolver) finish() *Plan {
 	for _, s := range []any{&rs.items, &rs.diags, &rs.bounds, &rs.cover, &rs.sources, &rs.envArgs, &rs.kitArgs} {
 		rs.r.scrub(s, false)
 	}
-	for v, id := range rs.itemOf {
-		rs.itemOf[v] = rs.r.id(id)
-	}
 	flagged := map[string]bool{}
 	for _, d := range rs.diags {
 		if d.ItemID != "" && d.Level != LevelInfo {

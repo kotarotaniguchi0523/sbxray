@@ -201,7 +201,7 @@ func (rs *resolver) checkSSHAgent(k *kitState) {
 				problems = append(problems, fmt.Sprintf("phase %q is not install or runtime", shown[i]))
 			}
 			if seen[blockPhase{c.block, p}] {
-				problems = append(problems, fmt.Sprintf("phase %s is already granted by another ssh-agent@1 entry", p))
+				problems = append(problems, fmt.Sprintf("phase %s is already granted by another ssh-agent@1 entry", shown[i]))
 			}
 			seen[blockPhase{c.block, p}] = true
 		}

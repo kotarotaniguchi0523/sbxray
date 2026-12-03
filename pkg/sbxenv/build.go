@@ -138,6 +138,7 @@ func (rs *resolver) fmtPath(v *vnode) string {
 	}
 	// The resolved path is recorded too: an argument in it shows as
 	// <redacted>, but text elsewhere can repeat the path it resolves to.
+	rs.r.hidePath(v.val)
 	rs.r.hidePath(resolveHostPath(v.fileDir, v.val))
 	return rs.r.hostPath(resolveHostPath(v.fileDir, v.disp))
 }

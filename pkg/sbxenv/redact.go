@@ -65,7 +65,11 @@ func (r *redactor) hidePath(s string) {
 	if s = strings.TrimRight(s, `/\`); !r.strict() || len(s) < 2 || len(s) == 2 && s[1] == ':' || !isAbsRef(s) {
 		return
 	}
-	for _, v := range []string{s, strings.ReplaceAll(s, `\`, "/")} {
+	spellings := []string{s, strings.ReplaceAll(s, `\`, "/")}
+	if len(s) > 2 && s[1] == ':' {
+		spellings = append(spellings, strings.ReplaceAll(s, "/", `\`))
+	}
+	for _, v := range spellings {
 		for _, w := range []string{v, r.path(v)} {
 			// A message that quotes it (%q) escapes \ and ".
 			if len(w) >= 2 {
@@ -86,10 +90,10 @@ func (r *redactor) scrubText(s string) string {
 }
 
 // replacePath replaces p in s only where it is a whole path: not inside a
-// longer name (/work/a in /work/ab or x/work/a), and not before a file
-// extension (/work/a in /work/a.yaml), but before /, a space, or a full
-// stop that ends a sentence, and after a separator such as a space or the
-// dot of a key path (secrets./work/a).
+// longer name (/work/a in /work/ab, x/work/a or ./work/a), but before a
+// separator (/, a space, a dot, so /work/a.yaml and the key path
+// bindings./work/a.apiKey lose it too) and after one, such as a space or
+// the dot of a key path (secrets./work/a).
 //
 //declscope:private // the matching rule behind scrubText
 func replacePath(s, p string) string {
@@ -110,8 +114,9 @@ func replacePath(s, p string) string {
 			}
 			return ' '
 		}
-		startOK := i == 0 || s[i-1] == '.' || !isName(s[i-1])
-		endOK := !isName(next(end)) || next(end) == '.' && !isName(next(end+1))
+		keyDot := i >= 2 && s[i-1] == '.' && s[i-2] != '.' && isName(s[i-2])
+		startOK := i == 0 || keyDot || !isName(s[i-1])
+		endOK := !isName(next(end)) || next(end) == '.'
 		if !startOK || !endOK {
 			b.WriteString(s[:i+1])
 			s = s[i+1:]
@@ -144,6 +149,8 @@ func (r *redactor) renumber(items []Item) {
 }
 
 // id is the item ID after scrub.
+//
+//declscope:private // part of scrub
 func (r *redactor) id(s string) string {
 	if id, ok := r.ids[s]; ok {
 		return id
