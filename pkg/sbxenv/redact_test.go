@@ -346,8 +346,8 @@ func TestStrictHidesHostPathsButKeepsFileNames(t *testing.T) {
 	if strict.Invocation.ProjectDir != "<redacted>" || item(t, strict, "additionalWorkspaces[<redacted>]").Value != "<redacted>" {
 		t.Errorf("projectDir = %q", strict.Invocation.ProjectDir)
 	}
-	if !hasItem(strict, "kits[<redacted>/abs]") || !hasItem(strict, "kits[./kits/rel]") {
-		t.Error("an absolute kit source keeps only its name; a relative one stays")
+	if !hasItem(strict, "kits[<redacted>]") || !hasItem(strict, "kits[./kits/rel]") {
+		t.Error("an absolute kit source is hidden; a relative one stays")
 	}
 	if local.Invocation.ProjectDir != "~/proj" || local.Meta.Sources[0].Path != "~/proj/sbxenv.yaml" || !hasItem(local, "kits[~/proj/kits/abs]") {
 		t.Errorf("a local view shortens $HOME only: %q %q", local.Invocation.ProjectDir, local.Meta.Sources[0].Path)
@@ -376,16 +376,39 @@ func TestStrictHidesHostPathsThatReachOtherFields(t *testing.T) {
 	if !hasItem(p, "additionalWorkspaces[<redacted>/src]") {
 		t.Error("the project directory in a target is hidden, the rest of the target stays")
 	}
-	for _, id := range []string{"kits[<redacted>/kit]", "kits[<redacted>/kit#2]", "kits[<redacted>/kit#3]"} {
+	for _, id := range []string{"kits[<redacted>]", "kits[<redacted>#2]", "kits[<redacted>#3]"} {
 		if !hasItem(p, id) {
-			t.Errorf("no item %s: absolute kits keep their name and are numbered", id)
+			t.Errorf("no item %s: absolute kits are hidden and numbered", id)
 		}
 	}
 	gaps := map[string]bool{}
 	for _, c := range p.Coverage {
 		gaps[c.Ref] = true
 	}
-	if !gaps["<redacted>/kit#2"] || !gaps["<redacted>/kit#3"] {
+	if !gaps["<redacted>#2"] || !gaps["<redacted>#3"] {
 		t.Errorf("coverage %v: each unreadable kit keeps its own gap", gaps)
+	}
+}
+
+func TestStrictHidesTheNameOfAKitTakenFromItsDirectory(t *testing.T) {
+	t.Parallel()
+	// Arrange: a kit in the project directory itself (kits: [.]), whose
+	// handle and descriptor are named after that directory, and one by an
+	// absolute path.
+	f := newFixture(t)
+	kit := "schemaVersion: \"3\"\nkind: mixin\ncapabilities:\n  - type: com.docker.sandbox/network-policy@1\n    config:\n      runtime:\n        allow: [\"example.com\"]\n"
+	f.write(t, "proj.yaml", kit)
+	f.write(t, "canarykit/canarykit.yaml", kit)
+	f.write(t, "sbxenv.yaml", minimal+"kits:\n  - source: .\n  - source: "+filepath.Join(f.proj, "canarykit")+"\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}})
+
+	// Assert
+	if out := toJSON(t, p); strings.Contains(out, "canarykit") || strings.Contains(out, `"proj"`) || strings.Contains(out, "proj.yaml") || strings.Contains(out, "/proj") || strings.Contains(out, "kit:proj") {
+		t.Errorf("strict output names a kit directory:\n%s", out)
+	}
+	if !hasItem(p, "kits[.]") || !hasItem(p, "kit:<redacted>/network-policy@1/runtime.allow/example.com") {
+		t.Error("the kit is still listed and expanded, by a hidden handle")
 	}
 }

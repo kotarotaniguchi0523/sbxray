@@ -38,6 +38,12 @@ type kitState struct {
 	// redacted, home-shortened, and without URL credentials.
 	shown       string
 	handleShown string
+	// hidden reports that strict redaction hides where the kit lives: its
+	// source is an absolute host path, or its name is the name of a
+	// directory the file does not spell out (".", "..").
+	//
+	//declscope:private // set and read while kits are expanded
+	hidden bool
 	// source and handle are as written, before redaction.
 	//
 	//declscope:private // other files show a kit only through shown and handleShown
@@ -77,17 +83,25 @@ func (k *kitState) via() []string {
 }
 
 // showKitSource shows a kits entry's source as written. A source whose
-// resolved value is an absolute host path (also through an argument) is
-// hidden in strict mode but for its last element, which is the kit's
-// handle; one relative to the environment file stays.
+// resolved value is an absolute host path (also through an argument, or in
+// Windows form) is a host path, hidden in strict mode; one relative to the
+// environment file stays.
 //
 //declscope:shared // build.go shows a kits entry's source the same way
 func (rs *resolver) showKitSource(e *vnode) string {
 	shown := kitSourceDisplay(e)
 	if isAbsRef(kitSource(e)) {
-		return rs.r.file(shown)
+		return rs.r.hostPath(shown)
 	}
 	return rs.r.kitRef(shown)
+}
+
+// dirOnly reports a local source whose last element names no directory,
+// so the kit takes the name of one the file does not spell out.
+func dirOnly(src string) bool {
+	base := strings.TrimRight(src, `/\`)
+	base = base[strings.LastIndexAny(base, `/\`)+1:]
+	return base == "." || base == ".." || base == ""
 }
 
 // isAbsRef reports whether a local kit source names an absolute host path
@@ -163,10 +177,16 @@ func kitSourceDisplay(e *vnode) string {
 
 //declscope:shared // Resolve runs the kit phase
 func (rs *resolver) expandKits() {
-	// Strict redaction can show two sources alike (<redacted>/kit); they
-	// are numbered as addItem numbers their items, so a diagnostic or a
+	// Strict redaction can show two kits alike (<redacted>); they are
+	// numbered as addItem numbers their items, so a diagnostic or a
 	// coverage gap names the right one.
-	seen := map[string]int{}
+	seen, seenHandle := map[string]int{}, map[string]int{}
+	number := func(seen map[string]int, s string) string {
+		if seen[s]++; seen[s] > 1 {
+			return fmt.Sprintf("%s#%d", s, seen[s])
+		}
+		return s
+	}
 	kits := rs.root.get("kits")
 	for _, e := range kits.list() {
 		src := kitSource(e)
@@ -184,11 +204,11 @@ func (rs *resolver) expandKits() {
 		}
 		k.handle = kitHandle(k.kind, src, k.dir)
 		shown := kitSourceDisplay(e)
-		k.shown = rs.showKitSource(e)
-		if seen[k.shown]++; seen[k.shown] > 1 {
-			k.shown = fmt.Sprintf("%s#%d", k.shown, seen[k.shown])
-		}
+		k.shown = number(seen, rs.showKitSource(e))
 		k.handleShown = kitHandle(k.kind, stripUserinfo(shown), resolveHostPath(srcNode.fileDir, shown))
+		if k.hidden = rs.r.strict() && (isAbsRef(src) || k.kind == kitLocal && dirOnly(src)); k.hidden {
+			k.handleShown = number(seenHandle, redactedText)
+		}
 		rs.kits = append(rs.kits, k)
 		switch k.kind {
 		case kitLocal:
@@ -229,7 +249,12 @@ func (rs *resolver) loadLocalKit(k *kitState) {
 		rs.diag("KIT_UNREADABLE", LevelError, "kits", fmt.Sprintf("local kit %s could not be read; sbx would fail to build it", k.shown), "kits["+k.shown+"]", k.origin)
 		return
 	}
-	k.srcID = rs.addSource(Source{Kind: SourceKit, Path: rs.r.file(in.DescriptorPath), SHA256: digest(in.Content), Expanded: true})
+	path := rs.r.file(in.DescriptorPath)
+	if k.hidden {
+		// Its name can be the kit directory's (<dir>/<dir>.yaml).
+		path = rs.r.hostPath(in.DescriptorPath)
+	}
+	k.srcID = rs.addSource(Source{Kind: SourceKit, Path: path, SHA256: digest(in.Content), Expanded: true})
 	res, err := parser.Parse(in.Content)
 	if err != nil {
 		rs.markSource(k.srcID, false, "parse error")

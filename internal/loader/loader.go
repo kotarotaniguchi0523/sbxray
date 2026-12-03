@@ -208,5 +208,6 @@ func (FSKits) LoadKit(dir string) (sbxenv.KitInput, error) {
 			return sbxenv.KitInput{DescriptorPath: p, Content: data}, nil
 		}
 	}
-	return sbxenv.KitInput{}, fmt.Errorf("no kit descriptor (%s.yaml or a file starting with # syntax=docker/sandbox-kit)", base)
+	// The name it looked for is the directory's, which strict redaction hides.
+	return sbxenv.KitInput{}, errors.New("no kit descriptor (a YAML file named after the directory, a file starting with # syntax=docker/sandbox-kit, or spec.yaml)")
 }
