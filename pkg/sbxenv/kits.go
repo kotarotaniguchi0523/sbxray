@@ -91,7 +91,7 @@ func (k *kitState) via() []string {
 func (rs *resolver) showKitSource(e *vnode) string {
 	shown := kitSourceDisplay(e)
 	if isAbsRef(kitSource(e)) {
-		return rs.r.hostPath(shown)
+		return rs.r.hostPath(stripUserinfo(shown))
 	}
 	return rs.r.kitRef(shown)
 }
@@ -252,8 +252,9 @@ func (rs *resolver) loadLocalKit(k *kitState) {
 		return
 	}
 	path := rs.r.file(in.DescriptorPath)
-	if k.hidden {
-		// Its name can be the kit directory's (<dir>/<dir>.yaml).
+	if k.hidden || k.handleShown != k.handle {
+		// Its name can be the kit directory's (<dir>/<dir>.yaml), which
+		// strict mode hides, or which an argument named.
 		path = rs.r.hostPath(in.DescriptorPath)
 	}
 	k.srcID = rs.addSource(Source{Kind: SourceKit, Path: path, SHA256: digest(in.Content), Expanded: true})

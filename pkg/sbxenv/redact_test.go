@@ -467,3 +467,57 @@ func TestStrictHidesHostTextThatReachesDiagnostics(t *testing.T) {
 		})
 	}
 }
+
+func TestStrictHidesAKitDescriptorNamedByAnArgument(t *testing.T) {
+	t.Parallel()
+	// Arrange: a short argument (below what scrub removes) names the kit
+	// directory, and so its descriptor.
+	f := newFixture(t)
+	f.write(t, "kits/alpha/alpha.yaml", "schemaVersion: \"3\"\nkind: mixin\n")
+	f.write(t, "sbxenv.yaml", minimal+"args:\n  team: {}\nkits:\n  - source: ./kits/${{ env.args.team }}\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}, opts: sbxenv.ResolveOptions{EnvArgs: []string{"team=alpha"}}})
+
+	// Assert
+	if out := toJSON(t, p); strings.Contains(out, "alpha") {
+		t.Errorf("strict output names the argument through the descriptor:\n%s", out)
+	}
+}
+
+func TestEveryModeStripsCredentialsFromAHomeKitReference(t *testing.T) {
+	t.Parallel()
+	// Arrange: a reference that starts with ~ but carries credentials.
+	f := newFixture(t)
+	f.write(t, "sbxenv.yaml", minimal+"kits:\n  - source: \"~build:PSEUDOTOKEN@registry.example/kit\"\n")
+
+	for _, mode := range []sbxenv.Redaction{sbxenv.RedactHome, sbxenv.RedactStrict} {
+		// Act
+		p := f.resolve(t, run{paths: []string{"."}, opts: sbxenv.ResolveOptions{Redaction: mode}})
+
+		// Assert
+		if out := toJSON(t, p); strings.Contains(out, "PSEUDOTOKEN") {
+			t.Errorf("%s output names the credentials:\n%s", mode, out)
+		}
+	}
+}
+
+func TestStrictNumbersFilesWithOneName(t *testing.T) {
+	t.Parallel()
+	// Arrange: two layers named sbxenv.yaml in different directories.
+	f := newFixture(t)
+	f.write(t, "a/sbxenv.yaml", minimal)
+	f.write(t, "b/sbxenv.yaml", "agent: codex\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"a", "b"}})
+
+	// Assert
+	var paths []string
+	for _, s := range p.Meta.Sources {
+		paths = append(paths, s.Path)
+	}
+	if want := []string{"<redacted>/sbxenv.yaml", "<redacted>#2/sbxenv.yaml"}; !slices.Equal(paths, want) {
+		t.Errorf("sources %v, want %v: each layer keeps its own name", paths, want)
+	}
+}
