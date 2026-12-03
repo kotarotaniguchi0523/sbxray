@@ -106,6 +106,8 @@ func dirOnly(src string) bool {
 
 // isAbsRef reports whether a local kit source names an absolute host path
 // rather than one relative to the environment file.
+//
+//declscope:shared // redact.go records only absolute host paths for scrub
 func isAbsRef(src string) bool {
 	return filepath.IsAbs(src) || strings.HasPrefix(src, "/") || strings.HasPrefix(src, "~") ||
 		strings.HasPrefix(src, `\`) || len(src) >= 3 && src[1] == ':' && (src[2] == '\\' || src[2] == '/')
@@ -209,7 +211,6 @@ func (rs *resolver) expandKits() {
 		if k.hidden = rs.r.strict() && (isAbsRef(src) || k.kind == kitLocal && dirOnly(src)); k.hidden {
 			k.handleShown = number(seenHandle, redactedText)
 			rs.r.hidePath(k.dir)
-			rs.r.hide(k.handle)
 		}
 		rs.kits = append(rs.kits, k)
 		switch k.kind {
@@ -489,7 +490,6 @@ func (rs *resolver) kitVnode(n *parser.Node, k *kitState, p string) *vnode {
 					if name, ok := kitArgRef(body); ok {
 						if av, ok := k.args[name]; ok {
 							if hide {
-								rs.r.hide(av.Value)
 								return exprResult{value: redactedText, ok: true}
 							}
 							return exprResult{value: av.Value, ok: true}

@@ -364,7 +364,6 @@ func (rs *resolver) resolveEnvArgs() {
 		d := rs.argDecls[name]
 		if d.def != nil {
 			rs.argValues[name] = &ArgValue{Name: name, Value: *d.def, From: "default", Origin: d.defOrigin}
-			rs.r.hide(*d.def)
 		}
 	}
 	for _, s := range supplied {
@@ -375,7 +374,6 @@ func (rs *resolver) resolveEnvArgs() {
 		}
 		_ = d
 		rs.argValues[s.name] = &ArgValue{Name: s.name, Value: s.value, From: s.from, Origin: s.origin}
-		rs.r.hide(s.value)
 	}
 	for _, name := range rs.argOrder {
 		d := rs.argDecls[name]

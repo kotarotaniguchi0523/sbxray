@@ -172,7 +172,7 @@ func (rs *resolver) checkHostMountRules() {
 			who = append(who, x.c.kit.handleShown+" ("+x.kind+")")
 		}
 		rs.diag("HOST_MOUNT_CONFLICT", LevelError, "boundary",
-			fmt.Sprintf("path %s is claimed by %s; shared storage has one declaring kit and sbx does not merge them", rs.r.text(p), strings.Join(who, ", ")), cl[0].c.itemID, origins...)
+			fmt.Sprintf("path %s is claimed by %s; shared storage has one declaring kit and sbx does not merge them", rs.r.text(cl[0].c.config.dstr("path")), strings.Join(who, ", ")), cl[0].c.itemID, origins...)
 	}
 }
 
@@ -192,13 +192,13 @@ func (rs *resolver) checkSSHAgent(k *kitState) {
 		}
 		cfg := c.config
 		var problems []string
-		ph := phases(cfg.get("phase"))
+		ph, shown := phases(cfg.get("phase")), phasesShown(cfg.get("phase"))
 		if len(ph) == 0 {
 			problems = append(problems, "phase is required")
 		}
-		for _, p := range ph {
+		for i, p := range ph {
 			if p != "install" && p != "runtime" {
-				problems = append(problems, fmt.Sprintf("phase %q is not install or runtime", p))
+				problems = append(problems, fmt.Sprintf("phase %q is not install or runtime", shown[i]))
 			}
 			if seen[blockPhase{c.block, p}] {
 				problems = append(problems, fmt.Sprintf("phase %s is already granted by another ssh-agent@1 entry", p))
@@ -280,6 +280,23 @@ func phases(v *vnode) []string {
 		return []string{v.val}
 	}
 	return v.scalars()
+}
+
+// phasesShown is phases in display form, in the same order.
+func phasesShown(v *vnode) []string {
+	if v == nil {
+		return nil
+	}
+	if v.kind == parser.Scalar {
+		return []string{v.disp}
+	}
+	var out []string
+	for _, it := range v.list() {
+		if it.kind == parser.Scalar {
+			out = append(out, it.disp)
+		}
+	}
+	return out
 }
 
 func dedupe(s []string) []string {

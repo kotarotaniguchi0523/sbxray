@@ -521,3 +521,76 @@ func TestStrictNumbersFilesWithOneName(t *testing.T) {
 		t.Errorf("sources %v, want %v: each layer keeps its own name", paths, want)
 	}
 }
+
+func TestStrictHidesHostPathsThatTextRepeats(t *testing.T) {
+	t.Parallel()
+	// Arrange: kit capabilities given the parent of the environment
+	// file's directory, and one whose name has a quote; a lifecycle entry
+	// that repeats the workspace path.
+	mountKit := "schemaVersion: \"3\"\nkind: mixin\nargs:\n  x:\n    default: none\ncapabilities:\n" +
+		"  - type: com.docker.sandbox/host-mount@1\n    config: {path: \"${{ kit.args.x }}\"}\n" +
+		"  - type: com.docker.sandbox/host-mount@1\n    config: {path: \"${{ kit.args.x }}\"}\n" +
+		"  - type: com.docker.sandbox/ssh-agent@1\n    config: {phase: \"${{ kit.args.x }}\"}\n"
+	for _, tc := range []struct{ name, dir, env, code string }{
+		{"the parent directory", "CANARYparent/project", minimal + "kits:\n  - source: ./k\n    args:\n      x: ${{ env.fileDir }}/..\n", "HOST_MOUNT_CONFLICT"},
+		{"a quoted directory name", `CANARY"project`, minimal + "kits:\n  - source: ./k\n    args:\n      x: ${{ env.fileDir }}\n", "SSH_AGENT_INVALID"},
+		{"a workspace repeated in a lifecycle name", ".", minimal + "workspace: /work/CANARYoutside\nlifecycle:\n  initialize:\n    - name: Prepare /work/CANARYoutside\n      command: echo\n", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			f := newFixture(t)
+			f.write(t, tc.dir+"/k/k.yaml", mountKit)
+			f.write(t, tc.dir+"/sbxenv.yaml", tc.env)
+
+			// Act
+			p := f.resolve(t, run{paths: []string{tc.dir}})
+
+			// Assert
+			if out := toJSON(t, p); strings.Contains(out, "CANARY") || strings.Contains(out, f.home) {
+				t.Errorf("strict output names a host path:\n%s", out)
+			}
+			if tc.code != "" && len(diags(p, tc.code)) == 0 {
+				t.Errorf("no %s: the case does not reach the diagnostic it tests", tc.code)
+			}
+		})
+	}
+}
+
+func TestStrictKeepsThePlanStructureWhenArgumentsShareItsWords(t *testing.T) {
+	t.Parallel()
+	// Arrange: argument values that are also a diagnostic level, two
+	// environment keys and a secret name, and two ports named by
+	// arguments, of which only the second binds every interface.
+	f := newFixture(t)
+	f.write(t, "sbxenv.yaml", minimal+"args:\n  verbosity: {default: warning}\n  a: {default: alpha1}\n  b: {default: bravo2}\n  s: {default: CANARYprivate}\n  p1: {default: \"8081\"}\n  p2: {default: \"8082\"}\n"+
+		"env:\n  alpha1: a\n  bravo2: b\n"+
+		"secrets:\n  CANARYprivate: {ref: op://Private/x/y}\n"+
+		"ports:\n  - sandbox: ${{ env.args.p1 }}\n  - sandbox: ${{ env.args.p2 }}\n    hostIP: 0.0.0.0\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}})
+
+	// Assert
+	d := requireDiag(t, p, "PORT_ALL_INTERFACES", sbxenv.LevelWarning)
+	it := item(t, p, d.ItemID)
+	if len(it.Origins) == 0 || it.Origins[0].Line != d.Origins[0].Line {
+		t.Errorf("PORT_ALL_INTERFACES points to %s, not the port it is about", d.ItemID)
+	}
+	ids := map[string]bool{}
+	for _, it := range p.Items {
+		if ids[it.ID] {
+			t.Errorf("two items share the ID %s", it.ID)
+		}
+		ids[it.ID] = true
+	}
+	for _, id := range []string{"env.alpha1", "env.bravo2", "secrets.CANARYprivate"} {
+		if !ids[id] {
+			t.Errorf("no item %s: a key the file spells out stays", id)
+		}
+	}
+	for _, s := range p.Declared.Secrets {
+		if !ids[s.ItemID] {
+			t.Errorf("the live comparison names %s, which is not an item", s.ItemID)
+		}
+	}
+}

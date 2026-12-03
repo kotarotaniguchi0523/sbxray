@@ -18,10 +18,10 @@ type redactor struct {
 	//
 	//declscope:private // only the redactor's own methods match homes
 	homes []string
-	// hidden holds what strict mode hid where it was shown (argument
-	// values, host directories), for scrub.
+	// hidden holds the host paths strict mode hid where it showed them,
+	// for scrub.
 	//
-	//declscope:private // filled by hide and hidePath, read by scrub
+	//declscope:private // filled by hidePath, read by scrub
 	hidden []string
 }
 
@@ -47,38 +47,18 @@ func newRedactor(mode Redaction, home string, aliases []string) *redactor {
 // redactedText replaces a hidden value.
 const redactedText = "<redacted>"
 
-// minHidden is the shortest argument value scrub removes: shorter ones
-// match ordinary words and numbers in the plan's own text.
-//
-//declscope:private // the threshold behind hide
-const minHidden = 6
-
-// hide records an argument value strict mode hides, so scrub can remove it
-// from text it reached through the resolved value (a diagnostic, an ID, a
-// file name derived from it).
-func (r *redactor) hide(s string) {
-	if len(s) >= minHidden {
-		r.record(s)
-	}
-}
-
-// hidePath records a host directory strict mode hides, as hide does. The
-// root of a drive is too short to be told from the plan's own text.
+// hidePath records a host path strict mode hides, so scrub can remove it
+// from text that reached it some other way (a diagnostic built from a
+// resolved value, a description that repeats it). Only absolute paths are
+// recorded, in each spelling text can give them (/home/me/proj, ~/proj);
+// the root of a drive is too short to be told from the plan's own text.
+// Argument values are not: they can be any word, such as a level or a key
+// the plan uses, so they are hidden where they are shown instead.
 func (r *redactor) hidePath(s string) {
-	if s = strings.TrimRight(s, `/\`); len(s) >= 4 {
-		r.record(s, strings.ReplaceAll(s, `\`, "/"))
-	}
-}
-
-// record adds each value and the form path gives it, which is how text
-// built from it shows it: /home/me/proj also appears as ~/proj.
-//
-//declscope:private // shared by hide and hidePath
-func (r *redactor) record(vals ...string) {
-	if !r.strict() {
+	if s = strings.TrimRight(s, `/\`); !r.strict() || len(s) < 4 || !isAbsRef(s) {
 		return
 	}
-	for _, v := range vals {
+	for _, v := range []string{s, strings.ReplaceAll(s, `\`, "/")} {
 		r.hidden = append(r.hidden, v)
 		if short := r.path(v); short != v && len(short) >= 3 {
 			r.hidden = append(r.hidden, short)
@@ -173,6 +153,7 @@ func replaceHome(s, home string) string {
 // or their projects.
 func (r *redactor) hostPath(s string) string {
 	if r.strict() && s != "" {
+		r.hidePath(s)
 		return redactedText
 	}
 	return r.path(s)

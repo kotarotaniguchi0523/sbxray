@@ -1,6 +1,7 @@
 package sbxenv
 
 import (
+	"cmp"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -77,7 +78,7 @@ func (rs *resolver) checkValues() {
 		rs.diag("SKILLS_READWRITE", LevelWarning, "boundary", "sandboxOptions.skills: readwrite lets this sandbox modify the host's shared skills store, which other sandboxes and agents read", "sandboxOptions.skills", v.origin())
 	}
 	for _, e := range rs.root.get("ports").list() {
-		key := "ports[" + rs.portKey(e) + "]"
+		key := cmp.Or(rs.itemOf[e], "ports["+rs.portKey(e)+"]")
 		if p := strings.ToLower(e.str("protocol")); p != "" && !slices.Contains([]string{"tcp", "tcp4", "tcp6", "udp", "udp4", "udp6"}, p) {
 			rs.diag("INVALID_VALUE", LevelError, "schema", "ports[].protocol must be tcp, tcp4, tcp6, udp, udp4, or udp6", key, e.origin())
 		}
@@ -96,7 +97,7 @@ func (rs *resolver) checkValues() {
 			}
 		}
 		if n != 1 {
-			id := "mcp.servers[" + rs.r.text(e.dstr("name")) + "]"
+			id := cmp.Or(rs.itemOf[e], "mcp.servers["+rs.r.text(e.dstr("name"))+"]")
 			rs.diag("MCP_SOURCE_COUNT", LevelError, "schema", id+" must set exactly one of url or command", id, e.origin())
 		}
 	}
@@ -537,8 +538,8 @@ func (rs *resolver) checkSSHAndOthers() {
 //declscope:shared // Resolve returns the Plan assembled here
 func (rs *resolver) finish() *Plan {
 	// Text built from a resolved value instead of its display form must
-	// not carry what strict mode hid; the IDs the live comparison reads
-	// are scrubbed alike, so they still name the items.
+	// not carry a host path strict mode hid; the IDs the live comparison
+	// reads are scrubbed alike, so they still name the items.
 	for _, s := range []any{&rs.items, &rs.diags, &rs.bounds, &rs.cover, &rs.sources, &rs.envArgs, &rs.kitArgs} {
 		rs.r.scrub(s)
 	}
