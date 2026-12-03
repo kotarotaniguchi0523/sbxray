@@ -98,7 +98,9 @@ func (rs *resolver) checkValues() {
 		}
 		if n != 1 {
 			id := cmp.Or(rs.itemOf[e], "mcp.servers["+rs.r.text(e.dstr("name"))+"]")
-			rs.diag("MCP_SOURCE_COUNT", LevelError, "schema", id+" must set exactly one of url or command", id, e.origin())
+			// The message names the server, not its ID: strict redaction
+			// can renumber IDs after this.
+			rs.diag("MCP_SOURCE_COUNT", LevelError, "schema", "MCP server "+rs.r.text(e.dstr("name"))+" must set exactly one of url or command", id, e.origin())
 		}
 	}
 	checkSource := func(id string, v *vnode) {

@@ -885,3 +885,22 @@ func TestStrictHidesACredentialPhaseAKitArgumentSets(t *testing.T) {
 		t.Errorf("message %q names the phase the argument set", d.Message)
 	}
 }
+
+func TestStrictHidesTheDirectoryOfARelativeKitOutsideTheProject(t *testing.T) {
+	t.Parallel()
+	// Arrange: a kit beside the project, named relatively, whose absolute
+	// descriptor path a lifecycle name repeats.
+	f := newFixture(t)
+	f.write(t, "../CANARYshared/kit/kit.yaml", "schemaVersion: \"3\"\nkind: mixin\n")
+	abs := filepath.ToSlash(filepath.Join(f.home, "CANARYshared", "kit", "kit.yaml"))
+	f.write(t, "sbxenv.yaml", minimal+"kits: [../CANARYshared/kit]\nlifecycle:\n  initialize:\n    - name: Check "+abs+"\n      command: echo\n")
+
+	// Act
+	p := f.resolve(t, run{paths: []string{"."}})
+
+	// Assert
+	it := item(t, p, "lifecycle.initialize[0]")
+	if name, _ := field(it, "name"); name != "Check <redacted>/kit.yaml" {
+		t.Errorf("lifecycle name %q: the kit directory is hidden", name)
+	}
+}

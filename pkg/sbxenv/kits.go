@@ -259,6 +259,9 @@ func (rs *resolver) loadLocalKit(k *kitState) {
 		rs.coverage(CoverageNoKitResolver, k.shown, "no kit loader was configured, so this local kit is not expanded", k.origin)
 		return
 	}
+	// Its directory is a host path even when the source is relative
+	// (../shared/kit); text that repeats it in full loses it.
+	rs.r.hidePath(k.dir)
 	in, err := rs.opts.Kits.LoadKit(k.dir)
 	if err != nil {
 		why := rs.r.text(err.Error())
