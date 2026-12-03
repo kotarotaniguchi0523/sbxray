@@ -1,6 +1,7 @@
 package sbxenv
 
 import (
+	"errors"
 	"fmt"
 	"path"
 	"path/filepath"
@@ -38,6 +39,12 @@ type kitState struct {
 	// redacted, home-shortened, and without URL credentials.
 	shown       string
 	handleShown string
+	// hidden reports that strict redaction hides where the kit lives: its
+	// source is an absolute host path, or its name is the name of a
+	// directory the file does not spell out (".", "..").
+	//
+	//declscope:private // set and read while kits are expanded
+	hidden bool
 	// source and handle are as written, before redaction.
 	//
 	//declscope:private // other files show a kit only through shown and handleShown
@@ -74,6 +81,38 @@ type capState struct {
 //declscope:shared // build.go stamps kit provenance on capability items
 func (k *kitState) via() []string {
 	return []string{fmt.Sprintf("%s:%d kits[%s]", k.origin.SourceID, k.origin.Line, k.shown)}
+}
+
+// showKitSource shows a kits entry's source as written. A source whose
+// resolved value is an absolute host path (also through an argument, or in
+// Windows form) is a host path, hidden in strict mode; one relative to the
+// environment file stays.
+//
+//declscope:shared // build.go shows a kits entry's source the same way
+func (rs *resolver) showKitSource(e *vnode) string {
+	shown := kitSourceDisplay(e)
+	if src := kitSource(e); isAbsRef(src) {
+		rs.r.hidePath(src)
+		return rs.r.hostPath(stripUserinfo(shown))
+	}
+	return rs.r.kitRef(shown)
+}
+
+// dirOnly reports a local source whose last element names no directory,
+// so the kit takes the name of one the file does not spell out.
+func dirOnly(src string) bool {
+	base := strings.TrimRight(src, `/\`)
+	base = base[strings.LastIndexAny(base, `/\`)+1:]
+	return base == "." || base == ".." || base == ""
+}
+
+// isAbsRef reports whether a local kit source names an absolute host path
+// rather than one relative to the environment file.
+//
+//declscope:shared // redact.go records only absolute host paths for scrub
+func isAbsRef(src string) bool {
+	return filepath.IsAbs(src) || strings.HasPrefix(src, "/") || strings.HasPrefix(src, "~") ||
+		strings.HasPrefix(src, `\`) || len(src) >= 3 && src[1] == ':' && (src[2] == '\\' || src[2] == '/')
 }
 
 func classifyKitSource(src string) string {
@@ -133,8 +172,6 @@ func kitSource(e *vnode) string {
 }
 
 // kitSourceDisplay returns a kit entry's source as it may be shown.
-//
-//declscope:shared // build.go shows the kits entry with it
 func kitSourceDisplay(e *vnode) string {
 	if e.kind == parser.Scalar {
 		return e.disp
@@ -142,8 +179,22 @@ func kitSourceDisplay(e *vnode) string {
 	return e.dstr("source")
 }
 
+// ErrNoKitDescriptor is what a KitLoader returns for a kit directory
+// with no descriptor file; the plan names the file it looked for.
+var ErrNoKitDescriptor = errors.New("no kit descriptor")
+
 //declscope:shared // Resolve runs the kit phase
 func (rs *resolver) expandKits() {
+	// Strict redaction can show two kits alike (<redacted>); they are
+	// numbered as addItem numbers their items, so a diagnostic or a
+	// coverage gap names the right one.
+	seen, seenHandle := map[string]int{}, map[string]int{}
+	number := func(seen map[string]int, s string) string {
+		if seen[s]++; seen[s] > 1 {
+			return fmt.Sprintf("%s#%d", s, seen[s])
+		}
+		return s
+	}
 	kits := rs.root.get("kits")
 	for _, e := range kits.list() {
 		src := kitSource(e)
@@ -161,8 +212,19 @@ func (rs *resolver) expandKits() {
 		}
 		k.handle = kitHandle(k.kind, src, k.dir)
 		shown := kitSourceDisplay(e)
-		k.shown = rs.r.kitRef(shown)
+		if k.shown = rs.showKitSource(e); rs.r.strict() {
+			k.shown = number(seen, k.shown)
+		}
 		k.handleShown = kitHandle(k.kind, stripUserinfo(shown), resolveHostPath(srcNode.fileDir, shown))
+		if k.hidden = rs.r.strict() && (isAbsRef(src) || k.kind == kitLocal && dirOnly(src)); k.hidden {
+			k.handleShown = redactedText
+			rs.r.hidePath(k.dir)
+		}
+		if strings.Contains(k.handleShown, redactedText) {
+			// A hidden kit and one an argument names can both show as
+			// <redacted>; their capabilities must not look like one kit's.
+			k.handleShown = number(seenHandle, k.handleShown)
+		}
 		rs.kits = append(rs.kits, k)
 		switch k.kind {
 		case kitLocal:
@@ -193,17 +255,35 @@ func (rs *resolver) expandKits() {
 }
 
 func (rs *resolver) loadLocalKit(k *kitState) {
+	// Its directory is a host path even when the source is relative
+	// (../shared/kit); text that repeats it in full loses it.
+	rs.r.hidePath(k.dir)
 	if rs.opts.Kits == nil {
 		rs.coverage(CoverageNoKitResolver, k.shown, "no kit loader was configured, so this local kit is not expanded", k.origin)
 		return
 	}
 	in, err := rs.opts.Kits.LoadKit(k.dir)
 	if err != nil {
-		rs.coverage(CoverageKitLoadFailed, k.shown, "the kit directory could not be read: "+rs.r.text(err.Error()), k.origin)
+		why := rs.r.text(err.Error())
+		if errors.Is(err, ErrNoKitDescriptor) {
+			// The file it looked for is named after the kit directory.
+			name := filepath.Base(k.dir)
+			if k.hidden || k.handleShown != k.handle {
+				name = redactedText
+			}
+			why = fmt.Sprintf("no kit descriptor (%s.yaml, a file starting with # syntax=docker/sandbox-kit, or spec.yaml)", rs.r.text(name))
+		}
+		rs.coverage(CoverageKitLoadFailed, k.shown, "the kit directory could not be read: "+why, k.origin)
 		rs.diag("KIT_UNREADABLE", LevelError, "kits", fmt.Sprintf("local kit %s could not be read; sbx would fail to build it", k.shown), "kits["+k.shown+"]", k.origin)
 		return
 	}
-	k.srcID = rs.addSource(Source{Kind: SourceKit, Path: rs.r.path(in.DescriptorPath), SHA256: digest(in.Content), Expanded: true})
+	path := rs.r.file(in.DescriptorPath)
+	if k.hidden || k.handleShown != k.handle {
+		// Its name can be the kit directory's (<dir>/<dir>.yaml), which
+		// strict mode hides, or which an argument named.
+		path = rs.r.hostPath(in.DescriptorPath)
+	}
+	k.srcID = rs.addSource(Source{Kind: SourceKit, Path: path, SHA256: digest(in.Content), Expanded: true})
 	res, err := parser.Parse(in.Content)
 	if err != nil {
 		rs.markSource(k.srcID, false, "parse error")
@@ -315,7 +395,8 @@ func (rs *resolver) applyKitArgs() {
 		return supplied{handle: handle, name: name, value: value, origin: o, from: from}, true
 	}
 	for _, f := range rs.opts.KitArgsFiles {
-		id := rs.addSource(Source{Kind: SourceKitArgsFile, Path: rs.r.path(f.Path), SHA256: digest(f.Content), Expanded: true})
+		id := rs.addSource(Source{Kind: SourceKitArgsFile, Path: rs.r.file(f.Path), SHA256: digest(f.Content), Expanded: true})
+		rs.r.hidePath(filepath.Dir(f.Path))
 		lines, bad := parseArgFile(f.Content, id, "kit-args-file")
 		for _, b := range bad {
 			rs.diag("ARGS_FILE_SYNTAX", LevelError, "args", "each non-empty, non-comment line of a kit args file must be NAME=VALUE", "", b)
@@ -570,12 +651,12 @@ func (rs *resolver) checkAgent() {
 	for _, k := range rs.kits {
 		if k.handle == agent.val {
 			if k.expanded && k.descKind != "" && k.descKind != "workload" && k.descKind != "set" {
-				rs.diag("AGENT_NOT_WORKLOAD", LevelError, "kits", fmt.Sprintf("agent %q matches kit %s, but that kit is a %s, not a workload", agent.val, k.shown, k.descKind), "agent", agent.origin())
+				rs.diag("AGENT_NOT_WORKLOAD", LevelError, "kits", fmt.Sprintf("agent %q matches kit %s, but that kit is a %s, not a workload", agent.disp, k.shown, k.descKind), "agent", agent.origin())
 			}
 			return
 		}
 	}
 	if builtinAgents[agent.val] || !strings.ContainsAny(agent.val, "/:") {
-		rs.coverage(CoverageBuiltinAgent, agent.val, "the built-in agent workload is supplied by sbx; its own network policy, credentials, and hooks are not shown", agent.origin())
+		rs.coverage(CoverageBuiltinAgent, agent.disp, "the built-in agent workload is supplied by sbx; its own network policy, credentials, and hooks are not shown", agent.origin())
 	}
 }

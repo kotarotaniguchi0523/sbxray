@@ -3,6 +3,7 @@ package loader_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/kotarotaniguchi0523/sbxray/internal/loader"
@@ -178,5 +179,30 @@ func TestKitDirectoryMustExistAndBeADirectory(t *testing.T) {
 	// Assert
 	if missing == nil || notDir == nil {
 		t.Errorf("missing = %v, notDir = %v", missing, notDir)
+	}
+}
+
+func TestErrorsNameFilesThroughShow(t *testing.T) {
+	t.Parallel()
+	// Arrange
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "sbxenv.yaml"), "a: 1\n")
+	cases := map[string]loader.Request{
+		"missing path":      {Paths: []string{"private/nope.yaml"}},
+		"missing args file": {Paths: []string{"sbxenv.yaml"}, EnvArgsFiles: []string{"private/nope.args"}},
+	}
+	for name, req := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			req.WorkDir, req.HomeDir, req.Show = dir, dir, sbxenv.RedactFile
+
+			// Act
+			_, err := loader.Load(req)
+
+			// Assert
+			if err == nil || strings.Contains(err.Error(), "private") || !strings.Contains(err.Error(), "<redacted>/nope.") {
+				t.Errorf("err = %v, want only the file name", err)
+			}
+		})
 	}
 }

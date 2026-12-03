@@ -232,8 +232,22 @@ func TestJSONIsStrictlyRedactedAndCarriesInvocation(t *testing.T) {
 		t.Errorf("meta = %v", meta)
 	}
 	inv := v["invocation"].(map[string]any)
-	if inv["name"] != "n1" || inv["clone"] != false || inv["skipHostCommands"] != true || inv["projectDir"] != "~/proj" {
+	if inv["name"] != "n1" || inv["clone"] != false || inv["skipHostCommands"] != true || inv["projectDir"] != "<redacted>" {
 		t.Errorf("invocation = %v", inv)
+	}
+}
+
+func TestStrictErrorsNameOnlyTheFile(t *testing.T) {
+	t.Parallel()
+	// Arrange
+	s := newSandbox(t)
+
+	// Act
+	r := s.run(t, "--json", "private/nope.yaml")
+
+	// Assert
+	if r.code == 0 || strings.Contains(r.stderr, "private") || !strings.Contains(r.stderr, "<redacted>/nope.yaml") {
+		t.Errorf("exit %d, stderr %q", r.code, r.stderr)
 	}
 }
 
@@ -368,16 +382,15 @@ func TestHomeIsShortenedWhenHomeIsASymlink(t *testing.T) {
 	real.write(t, "sbxenv.yaml", minimal)
 	s := sandbox{home: link, work: real.work}
 
-	// Act
-	r := s.run(t, "--json")
+	// Act: --text shortens $HOME (--json hides host paths altogether).
+	r := s.run(t, "--text")
 
 	// Assert
-	inv := r.json(t)["invocation"].(map[string]any)
-	if inv["projectDir"] != "~/proj" {
-		t.Errorf("projectDir = %v, want ~/proj", inv["projectDir"])
+	if !strings.Contains(r.stdout, "~/proj/sbxenv.yaml") {
+		t.Errorf("want the environment file as ~/proj/sbxenv.yaml:\n%s", r.stdout)
 	}
 	if strings.Contains(r.stdout, real.home) || strings.Contains(r.stdout, link) {
-		t.Error("--json leaks the home directory through its other spelling")
+		t.Error("--text leaks the home directory through its other spelling")
 	}
 }
 

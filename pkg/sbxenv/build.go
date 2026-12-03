@@ -130,9 +130,17 @@ func (rs *resolver) fmtValue(v *vnode) string {
 
 func (rs *resolver) fmtPath(v *vnode) string {
 	if v.kind != parser.Scalar {
+		if rs.r.strict() {
+			// Malformed (a list or map), but its scalars are still paths.
+			return redactedText
+		}
 		return rs.fmtPlain(v)
 	}
-	return rs.r.path(resolveHostPath(v.fileDir, v.disp))
+	// The resolved path is recorded too: an argument in it shows as
+	// <redacted>, but text elsewhere can repeat the path it resolves to.
+	rs.r.hidePath(v.val)
+	rs.r.hidePath(resolveHostPath(v.fileDir, v.val))
+	return rs.r.hostPath(resolveHostPath(v.fileDir, v.disp))
 }
 
 func (rs *resolver) url(s string) string {
@@ -245,7 +253,7 @@ func (rs *resolver) fmtWorkspaceEntry(v *vnode) string {
 }
 
 func (rs *resolver) fmtKitEntry(v *vnode) string {
-	out := rs.r.kitRef(kitSourceDisplay(v))
+	out := rs.showKitSource(v)
 	if args := v.get("args"); args != nil && len(args.keys) > 0 {
 		var parts []string
 		for _, k := range args.keys {
@@ -750,7 +758,7 @@ func (rs *resolver) buildCapability(c *capState) {
 		}
 	case "credential@1":
 		svc := rs.r.text(cfg.dstr("service"))
-		ph := phases(cfg.get("phase"))
+		ph := phasesShown(cfg.get("phase"))
 		var parts []string
 		parts = append(parts, "service="+svc, "phase="+strings.Join(ph, ","))
 		ak := cfg.get("apiKey")
@@ -779,7 +787,7 @@ func (rs *resolver) buildCapability(c *capState) {
 		}
 		it := rs.capItem(c, svc+"/"+strings.Join(ph, ","), cfg, strings.Join(parts, " "), risk, why, badges...)
 		if ak != nil {
-			it.Fields = append(it.Fields, Field{"proxyManaged", orDefault(ak.str("proxyManaged"), "false")})
+			it.Fields = append(it.Fields, Field{"proxyManaged", orDefault(rs.r.text(ak.dstr("proxyManaged")), "false")})
 		}
 		if oa != nil {
 			it.Fields = append(it.Fields, Field{"oauth.resourceHosts", strings.Join(oa.get("resourceHosts").dscalars(), ", ")})
@@ -795,7 +803,7 @@ func (rs *resolver) buildCapability(c *capState) {
 	case "host-mount@1":
 		p := rs.r.text(cfg.dstr("path"))
 		it := rs.capItem(c, p, cfg.get("path"), p, SeverityHigh, "あなたの PC のフォルダを sandbox と読み書き可能で共有し、sandbox を削除してもデータが残ります。", BadgeRW, BadgePersist)
-		if m := cfg.str("mode"); m != "" {
+		if m := rs.r.text(cfg.dstr("mode")); m != "" {
 			it.Fields = append(it.Fields, Field{"mode", m})
 		}
 		if bound := rs.root.get("mounts").get(cfg.str("path")); bound != nil {
@@ -806,7 +814,7 @@ func (rs *resolver) buildCapability(c *capState) {
 				Reason: "a runtime-owned host directory shared by every sandbox that composes this kit; it survives sandbox removal"})
 		}
 	case "ssh-agent@1":
-		ph := phases(cfg.get("phase"))
+		ph := phasesShown(cfg.get("phase"))
 		unrestricted := cfg == nil || cfg.str("unrestricted") != "false"
 		value := "phase=" + strings.Join(ph, ",")
 		risk := SeverityMedium
@@ -860,7 +868,7 @@ func (rs *resolver) buildCapability(c *capState) {
 		}
 		for i, f := range cfg.get("files").list() {
 			it := rs.capItem(c, fmt.Sprintf("files[%d]", i), f, rs.r.text(f.dstr("path")), SeverityInfo, "sandbox の中にファイルを書き込む設定です。")
-			if m := f.str("mode"); m != "" {
+			if m := rs.r.text(f.dstr("mode")); m != "" {
 				it.Fields = append(it.Fields, Field{"mode", m})
 			}
 		}
@@ -1001,6 +1009,8 @@ func phaseReason(ph string) string {
 
 // portKey is the display form of a port's identity: sandbox port and
 // effective protocol.
+//
+//declscope:shared // analyze.go names a port in its diagnostics the same way
 func (rs *resolver) portKey(v *vnode) string {
 	proto := strings.ToLower(v.dstr("protocol"))
 	if proto == "" {

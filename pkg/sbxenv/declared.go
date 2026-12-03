@@ -48,6 +48,8 @@ type DeclaredPort struct {
 type DeclaredName struct {
 	ItemID string
 	Name   string
+	// Shown is the name for text a person reads, scrubbed like the Items.
+	Shown string
 }
 
 // DeclaredMCP is one MCP server; Remote is true for url servers. Shown is
@@ -113,7 +115,7 @@ func (rs *resolver) declared() *Declared {
 			HostPort: host, SandboxPort: sb, Protocol: effectiveProtocol(e)})
 	}
 	for _, k := range rs.root.get("secrets").mapKeys() {
-		d.Secrets = append(d.Secrets, DeclaredName{ItemID: "secrets." + k, Name: k})
+		d.Secrets = append(d.Secrets, DeclaredName{ItemID: "secrets." + k, Name: k, Shown: k})
 	}
 	for _, e := range rs.root.get("mcp").get("servers").list() {
 		shown := rs.r.text(e.dstr("name"))

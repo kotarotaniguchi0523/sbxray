@@ -35,8 +35,6 @@ func listStrategy(path string) string {
 }
 
 // listKey returns the identity of a keyed list entry, or "" when it has none.
-//
-//declscope:shared // analyze.go names a port by the identity merging uses
 func listKey(path string, e *vnode) string {
 	switch path {
 	case "ports":

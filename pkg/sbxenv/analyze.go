@@ -1,6 +1,7 @@
 package sbxenv
 
 import (
+	"cmp"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -77,7 +78,7 @@ func (rs *resolver) checkValues() {
 		rs.diag("SKILLS_READWRITE", LevelWarning, "boundary", "sandboxOptions.skills: readwrite lets this sandbox modify the host's shared skills store, which other sandboxes and agents read", "sandboxOptions.skills", v.origin())
 	}
 	for _, e := range rs.root.get("ports").list() {
-		key := "ports[" + listKey("ports", e) + "]"
+		key := cmp.Or(rs.itemOf[e], "ports["+rs.portKey(e)+"]")
 		if p := strings.ToLower(e.str("protocol")); p != "" && !slices.Contains([]string{"tcp", "tcp4", "tcp6", "udp", "udp4", "udp6"}, p) {
 			rs.diag("INVALID_VALUE", LevelError, "schema", "ports[].protocol must be tcp, tcp4, tcp6, udp, udp4, or udp6", key, e.origin())
 		}
@@ -96,7 +97,8 @@ func (rs *resolver) checkValues() {
 			}
 		}
 		if n != 1 {
-			rs.diag("MCP_SOURCE_COUNT", LevelError, "schema", fmt.Sprintf("mcp.servers[%s] must set exactly one of url or command", e.str("name")), "mcp.servers["+e.str("name")+"]", e.origin())
+			id := cmp.Or(rs.itemOf[e], "mcp.servers["+rs.r.text(e.dstr("name"))+"]")
+			rs.diag("MCP_SOURCE_COUNT", LevelError, "schema", id+" must set exactly one of url or command", id, e.origin())
 		}
 	}
 	checkSource := func(id string, v *vnode) {
@@ -142,10 +144,11 @@ func (rs *resolver) checkValues() {
 type credUse struct {
 	cap     *capState
 	service string
-	// shown and domainsShown are what may be displayed.
+	// shown, domainsShown and phasesShown are what may be displayed.
 	shown        string
 	domainsShown map[string]string
 	phases       []string
+	phasesShown  []string
 	apiKey       bool
 	oauth        bool
 	domains      []string
@@ -161,7 +164,7 @@ func (rs *resolver) checkCredentialTriad() {
 				continue
 			}
 			cfg := c.config
-			u := credUse{cap: c, service: cfg.str("service"), shown: rs.r.text(cfg.dstr("service")), phases: phases(cfg.get("phase")), domainsShown: map[string]string{}}
+			u := credUse{cap: c, service: cfg.str("service"), shown: rs.r.text(cfg.dstr("service")), phases: phases(cfg.get("phase")), phasesShown: phasesShown(cfg.get("phase")), domainsShown: map[string]string{}}
 			shownDomain := u.domainsShown
 			if ak := cfg.get("apiKey"); ak != nil {
 				u.apiKey = true
@@ -197,21 +200,22 @@ func (rs *resolver) checkCredentialTriad() {
 			if len(problems) > 0 {
 				continue
 			}
-			for _, ph := range u.phases {
+			for i, ph := range u.phases {
 				key := u.service + "/" + ph
+				phShown := u.phasesShown[i]
 				if prev, ok := owner[key]; ok {
 					rs.diag("CREDENTIAL_CONFLICT", LevelError, "credentials",
-						fmt.Sprintf("credential %s (%s phase) is declared by both kit %s and kit %s; one credential has one owner", u.shown, ph, prev.kit.handleShown, k.handleShown), c.itemID, prev.origin, c.origin)
+						fmt.Sprintf("credential %s (%s phase) is declared by both kit %s and kit %s; one credential has one owner", u.shown, phShown, prev.kit.handleShown, k.handleShown), c.itemID, prev.origin, c.origin)
 				} else {
 					owner[key] = c
 				}
 				for _, d := range u.domains {
 					if !rs.net.kitAllows(k, ph, d) {
 						rs.diag("CREDENTIAL_INJECT_NOT_ALLOWED", LevelError, "credentials",
-							fmt.Sprintf("kit %s credential %s injects into %s, but the kit's network policy %s allow list does not list it exactly (wildcards do not count)", k.handleShown, u.shown, rs.r.text(shownDomain[d]), ph), c.itemID, c.origin)
+							fmt.Sprintf("kit %s credential %s injects into %s, but the kit's network policy %s allow list does not list it exactly (wildcards do not count)", k.handleShown, u.shown, rs.r.text(shownDomain[d]), phShown), c.itemID, c.origin)
 					} else if deny := rs.net.deniedBy(ph, d); deny != nil {
 						rs.diag("CREDENTIAL_INJECT_DENIED", LevelWarning, "credentials",
-							fmt.Sprintf("kit %s credential %s injects into %s, which kit %s denies in the %s phase; deny wins, so the credential is never sent", k.handleShown, u.shown, rs.r.text(shownDomain[d]), deny.cap.kit.handleShown, ph), c.itemID, c.origin, deny.cap.origin)
+							fmt.Sprintf("kit %s credential %s injects into %s, which kit %s denies in the %s phase; deny wins, so the credential is never sent", k.handleShown, u.shown, rs.r.text(shownDomain[d]), deny.cap.kit.handleShown, phShown), c.itemID, c.origin, deny.cap.origin)
 					}
 				}
 			}
@@ -256,7 +260,7 @@ func (rs *resolver) checkCredentialTriad() {
 			}
 			if len(missing) > 0 {
 				rs.diag("BINDING_DOMAIN_MISSING", LevelWarning, "credentials",
-					fmt.Sprintf("bindings.%s.%s.domains does not approve %s used by kit %s; sbx asks for approval at create time (and fails unattended runs)", u.shown, mech, strings.Join(missing, ", "), u.cap.kit.handleShown), "bindings."+u.shown+"."+mech, bm.origin(), u.cap.origin)
+					fmt.Sprintf("bindings.%s.%s.domains does not approve %s used by kit %s; sbx asks for approval at create time (and fails unattended runs)", u.shown, mech, strings.Join(missing, ", "), u.cap.kit.handleShown), cmp.Or(rs.itemOf[bm], "bindings."+u.shown+"."+mech), bm.origin(), u.cap.origin)
 			}
 		}
 		check("apiKey", u.apiKey, u.domains)
@@ -342,6 +346,10 @@ func (rs *resolver) checkTemplate() {
 	}
 	ref := t.val
 	shownRef := rs.r.kitRef(t.disp)
+	shownTag := shownRef[strings.LastIndex(shownRef, "/")+1:]
+	if i := strings.LastIndex(shownTag, ":"); i >= 0 {
+		shownTag = shownTag[i+1:]
+	}
 	tag := ""
 	if !strings.Contains(ref, "@sha256:") {
 		last := ref[strings.LastIndex(ref, "/")+1:]
@@ -367,7 +375,7 @@ func (rs *resolver) checkTemplate() {
 	isDev := tag == "dev" || strings.HasSuffix(tag, "-dev") || strings.HasPrefix(tag, "dev-")
 	if isDev && policy == "always" {
 		rs.diag("PULL_ALWAYS_DEV", LevelWarning, "supply-chain",
-			fmt.Sprintf("sandboxOptions.template uses the mutable :%s tag with pullPolicy always (explicit or default), so every create installs whatever was pushed last; pin a digest or release tag", tag),
+			fmt.Sprintf("sandboxOptions.template uses the mutable :%s tag with pullPolicy always (explicit or default), so every create installs whatever was pushed last; pin a digest or release tag", shownTag),
 			"sandboxOptions.template", origins...)
 	}
 	if tag != "" {
@@ -477,11 +485,11 @@ func (rs *resolver) checkWritableLocations() {
 			in, root := within(m.dir, ls.dir)
 			if in && !root {
 				rs.diag("ENV_FILE_WRITABLE", LevelWarning, "boundary",
-					fmt.Sprintf("environment file %s sits in a subdirectory of the writable %s mount; the agent can replace it by renaming its parent directory and change the host commands of the next invocation", rs.r.path(ls.in.Path), m.id),
+					fmt.Sprintf("environment file %s sits in a subdirectory of the writable %s mount; the agent can replace it by renaming its parent directory and change the host commands of the next invocation", ls.shown, m.id),
 					"", Origin{SourceID: ls.id, Line: 1})
 			} else if in && root && m.id == "additionalWorkspaces" {
 				rs.diag("ENV_FILE_WRITABLE", LevelWarning, "boundary",
-					fmt.Sprintf("environment file %s sits inside a writable additional workspace", rs.r.path(ls.in.Path)), "", Origin{SourceID: ls.id, Line: 1})
+					fmt.Sprintf("environment file %s sits inside a writable additional workspace", ls.shown), "", Origin{SourceID: ls.id, Line: 1})
 			}
 		}
 	}
@@ -535,6 +543,21 @@ func (rs *resolver) checkSSHAndOthers() {
 //
 //declscope:shared // Resolve returns the Plan assembled here
 func (rs *resolver) finish() *Plan {
+	// Text built from a resolved value instead of its display form must
+	// not carry a host path strict mode hid; the IDs the live comparison
+	// reads are scrubbed alike, so they still name the items.
+	rs.r.renumber(rs.items)
+	for _, s := range []any{&rs.items, &rs.diags, &rs.bounds, &rs.cover, &rs.sources, &rs.envArgs, &rs.kitArgs} {
+		rs.r.scrub(s, false)
+	}
+	for i := range rs.diags {
+		// A message that names its item follows the renumbering too.
+		if d := &rs.diags[i]; d.ItemID != "" {
+			if base, ok := rs.r.renamed(d.ItemID); ok {
+				d.Message = strings.Replace(d.Message, base, d.ItemID, 1)
+			}
+		}
+	}
 	flagged := map[string]bool{}
 	for _, d := range rs.diags {
 		if d.ItemID != "" && d.Level != LevelInfo {
@@ -581,7 +604,7 @@ func (rs *resolver) finish() *Plan {
 			Sources: rs.sources,
 		},
 		Invocation: Invocation{
-			Name: rs.r.text(rs.opts.Name), ProjectDir: rs.r.path(rs.opts.ProjectDir), Clone: rs.opts.Clone,
+			Name: rs.r.text(rs.opts.Name), ProjectDir: rs.r.hostPath(rs.opts.ProjectDir), Clone: rs.opts.Clone,
 			SkipHostCommands: rs.opts.SkipHostCommands, Cloud: rs.opts.Cloud, TTL: rs.opts.TTL, OnTimeout: rs.opts.OnTimeout,
 			EnvArgs: nonNil(rs.envArgs), KitArgs: nonNil(rs.kitArgs),
 		},
@@ -590,8 +613,10 @@ func (rs *resolver) finish() *Plan {
 		Coverage:    nonNil(rs.cover),
 		Diagnostics: nonNil(rs.diags),
 	}
+	rs.r.scrub(&p.Invocation, false)
 	p.Summary = Summarize(p)
 	p.Declared = rs.declared()
+	rs.r.scrub(p.Declared, true)
 	return p
 }
 

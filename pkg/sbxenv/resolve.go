@@ -63,10 +63,13 @@ type resolver struct {
 }
 
 type layerState struct {
-	//declscope:shared // analyze.go reports environment files inside writable mounts
 	in LayerInput
 	//declscope:shared // analyze.go reports environment files inside writable mounts
 	id string
+	// shown is the file as the plan names it.
+	//
+	//declscope:shared // analyze.go reports environment files inside writable mounts
+	shown string
 	//declscope:shared // analyze.go reports environment files inside writable mounts
 	dir  string
 	tree *parser.Node
@@ -85,6 +88,9 @@ func Resolve(layers []LayerInput, opts ResolveOptions) (*Plan, error) {
 		itemIndex:    map[string]int{},
 		itemOf:       map[*vnode]string{},
 		skippedItems: map[string]bool{},
+	}
+	for _, d := range append([]string{opts.ProjectDir, opts.HomeDir}, opts.HomeAliases...) {
+		rs.r.hidePath(d)
 	}
 	if err := rs.parseLayers(layers); err != nil {
 		return nil, err
@@ -111,8 +117,31 @@ func (rs *resolver) addSource(s Source) string {
 		}
 		s.ID = fmt.Sprintf("%s%d", prefix, n)
 	}
+	// Strict redaction shows files only by name; two with one name are
+	// numbered, as two hidden kits are, so each origin names its own file.
+	if rest, ok := strings.CutPrefix(s.Path, redactedText+"/"); ok {
+		n := 1
+		for _, x := range rs.sources {
+			if x.Path == s.Path || strings.HasPrefix(x.Path, redactedText+"#") && strings.HasSuffix(x.Path, "/"+rest) {
+				n++
+			}
+		}
+		if n > 1 {
+			s.Path = fmt.Sprintf("%s#%d/%s", redactedText, n, rest)
+		}
+	}
 	rs.sources = append(rs.sources, s)
 	return s.ID
+}
+
+// sourcePath is the path the plan shows for a source.
+func (rs *resolver) sourcePath(id string) string {
+	for _, s := range rs.sources {
+		if s.ID == id {
+			return s.Path
+		}
+	}
+	return ""
 }
 
 //declscope:shared // kits.go fingerprints the kit files it records with addSource
@@ -145,12 +174,13 @@ func (rs *resolver) parseLayers(layers []LayerInput) error {
 			kind = SourceUserDefaults
 		}
 		id := fmt.Sprintf("L%d", i+1)
-		rs.addSource(Source{ID: id, Kind: kind, Path: rs.r.path(in.Path), SHA256: digest(in.Content), Layer: i + 1, Expanded: true})
+		rs.addSource(Source{ID: id, Kind: kind, Path: rs.r.file(in.Path), SHA256: digest(in.Content), Layer: i + 1, Expanded: true})
+		rs.r.hidePath(filepath.Dir(in.Path))
 		res, err := parser.Parse(in.Content)
 		if err != nil {
-			return &ParseError{Path: rs.r.path(in.Path), Err: err}
+			return &ParseError{Path: rs.sourcePath(id), Err: err}
 		}
-		ls := &layerState{in: in, id: id, dir: filepath.Dir(in.Path), tree: res.Root}
+		ls := &layerState{in: in, id: id, shown: rs.sourcePath(id), dir: filepath.Dir(in.Path), tree: res.Root}
 		rs.layers = append(rs.layers, ls)
 		for _, d := range res.Duplicates {
 			rs.diag("DUPLICATE_KEY", LevelError, "parse",
@@ -309,7 +339,8 @@ func (rs *resolver) cliOrigin(flag string, i int) Origin {
 func (rs *resolver) resolveEnvArgs() {
 	var supplied []argLine
 	for _, f := range rs.opts.EnvArgsFiles {
-		id := rs.addSource(Source{Kind: SourceEnvArgsFile, Path: rs.r.path(f.Path), SHA256: digest(f.Content), Expanded: true})
+		id := rs.addSource(Source{Kind: SourceEnvArgsFile, Path: rs.r.file(f.Path), SHA256: digest(f.Content), Expanded: true})
+		rs.r.hidePath(filepath.Dir(f.Path))
 		lines, bad := parseArgFile(f.Content, id, "env-args-file")
 		for _, b := range bad {
 			rs.diag("ARGS_FILE_SYNTAX", LevelError, "args", "each non-empty, non-comment line of an args file must be NAME=VALUE", "", b)
@@ -381,10 +412,17 @@ func (rs *resolver) convert(n *parser.Node, ls *layerState, path string, expandO
 			resolve := func(hide bool) func(string) exprResult {
 				return func(body string) exprResult {
 					switch body {
-					case "env.projectDir":
-						return exprResult{value: rs.opts.ProjectDir, ok: rs.opts.ProjectDir != ""}
-					case "env.fileDir":
-						return exprResult{value: ls.dir, ok: true}
+					case "env.projectDir", "env.fileDir":
+						dir := rs.opts.ProjectDir
+						if body == "env.fileDir" {
+							dir = ls.dir
+						}
+						if hide && dir != "" {
+							// A host path, hidden even where it lands in a
+							// sandbox path such as a mount target.
+							return exprResult{value: redactedText, ok: true}
+						}
+						return exprResult{value: dir, ok: dir != ""}
 					}
 					if name, ok := envArgRef(body); ok {
 						if av, ok := rs.argValues[name]; ok {

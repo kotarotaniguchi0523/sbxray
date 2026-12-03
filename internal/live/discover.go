@@ -92,27 +92,44 @@ func Discover(ctx context.Context, req DiscoverRequest) ([]Target, Snapshot) {
 		groups = append(groups, FileGroups(d)...)
 	}
 
+	// Under strict redaction host paths are hidden as in the plan: a file
+	// keeps its name, and the directory naming a target is numbered.
+	strict := req.Redaction.Strict()
+	n := 0
+	shownName := func() string {
+		n++
+		return fmt.Sprintf("<redacted>-%d", n)
+	}
+	fileShow, dirName := show, func(g Group) string { return filepath.Base(show(g.Dir)) }
+	if strict {
+		fileShow = func(p string) string { return show(sbxenv.RedactFile(p)) }
+		dirName = func(Group) string { return shownName() }
+	}
+
 	var targets []Target
 	paired := map[int]bool{}
 	for _, g := range groups {
-		t := Target{Files: groupFiles(g, show)}
+		t := Target{Files: groupFiles(g, fileShow)}
 		p, err := req.Resolve(g)
 		if err != nil {
-			t.Name = filepath.Base(show(g.Dir)) + "/" + filepath.Base(t.Files[len(t.Files)-1])
+			t.Name = dirName(g) + "/" + filepath.Base(t.Files[len(t.Files)-1])
 			t.Err = "設定ファイルを解析できませんでした: " + clean(err.Error())
 			t.State = "解析エラー"
 			targets = append(targets, t)
 			continue
 		}
 		t.Plan = p
-		t.Name = targetName(p, g, show)
-		if i := match(p.Declared, snap.Sandboxes, paired); i >= 0 {
+		i := match(p.Declared, snap.Sandboxes, paired)
+		if i >= 0 && p.Declared.Name == "" {
+			// sbx's name, paired by workspace.
+			t.Name = snap.Sandboxes[i].Name
+		} else {
+			t.Name = targetName(p, g, dirName)
+		}
+		if i >= 0 {
 			paired[i] = true
 			sb := snap.Sandboxes[i]
 			t.Sandbox = &sb
-			if p.Declared.Name == "" {
-				t.Name = sb.Name
-			}
 			t.State = ShownState(sb.Status, req.Redaction)
 			cmp := Compare(p, &sb, &snap, show)
 			t.Comparison = &cmp
@@ -128,12 +145,6 @@ func Discover(ctx context.Context, req DiscoverRequest) ([]Target, Snapshot) {
 	// ports and secret names of the sandboxes no file declares, and the
 	// name a pairing took from sbx, are hidden; names are numbered so the
 	// picker still tells them apart.
-	strict := req.Redaction.Strict()
-	n := 0
-	shownName := func() string {
-		n++
-		return fmt.Sprintf("<redacted>-%d", n)
-	}
 	for i := range targets {
 		if t := &targets[i]; strict && t.Sandbox != nil && t.Plan != nil && t.Plan.Declared != nil && t.Plan.Declared.Name == "" {
 			t.Name = shownName()
@@ -229,7 +240,7 @@ func groupFiles(g Group, show Paths) []string {
 	return out
 }
 
-func targetName(p *sbxenv.Plan, g Group, show Paths) string {
+func targetName(p *sbxenv.Plan, g Group, dirName func(Group) string) string {
 	if p.Declared != nil && p.Declared.Name != "" {
 		for _, it := range p.Items {
 			if it.ID == "name" {
@@ -242,7 +253,7 @@ func targetName(p *sbxenv.Plan, g Group, show Paths) string {
 		file = filepath.Base(g.Paths[0])
 	}
 	// The shown directory, so a file in $HOME is ~/…, not the user's name.
-	return filepath.Base(show(g.Dir)) + "/" + file
+	return dirName(g) + "/" + file
 }
 
 // match finds the sandbox a declaration created: same name first, then the
