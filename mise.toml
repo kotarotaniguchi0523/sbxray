@@ -2,22 +2,22 @@
 # through jdx/mise-action, and mise.lock records their checksums.
 [tools]
 go = "1.27.4"
-"go:github.com/mpyw/declscope/cmd/declscope" = "0.25.0"
-"go:github.com/go-gremlins/gremlins/cmd/gremlins" = "0.6.0"
-hk = "2.13.0"
+"go:github.com/mpyw/declscope/cmd/declscope" = "v0.26.0"
+"go:github.com/go-gremlins/gremlins/cmd/gremlins" = "v0.7.0"
+hk = "2.15.0"
 pkl = "0.33.1"
 betterleaks = "1.10.1"
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
 "go:github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod" = "1.12.0"
 "go:github.com/future-architect/uzomuzo-oss/cmd/uzomuzo" = "0.12.1"
-trivy = "0.76.2"
-goreleaser = "2.20.2"
+trivy = "0.77.0"
+goreleaser = "2.20.4"
 # GitHub Actions linters. jactionlint installs through its signed packslip
 # (mise verifies it); sisakulint builds from the Go module proxy, checked
 # against the Go checksum database. shellcheck lets jactionlint check run:.
-jactionlint = "2.6.0"
-shellcheck = "0.11.0"
-"go:github.com/gh-intel/sisakulint/cmd/sisakulint" = "0.4.0"
+jactionlint = "v2.7.0"
+shellcheck = "0.12.0"
+"go:github.com/gh-intel/sisakulint/cmd/sisakulint" = "v0.4.5"
 
 # Same rules as mac-host-setup: install only what mise.lock records, adopt a
 # release only after it has been public for 2 days, and pin exact versions
