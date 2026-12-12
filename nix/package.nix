@@ -42,7 +42,7 @@ in
   };
 
   # Recompute after go.mod/go.sum change: set lib.fakeHash, build, copy "got:".
-  vendorHash = "sha256-jVWC/OYPOtuP/StnxcAXwJlCKdZ6hYAarrDmaEEWJpk=";
+  vendorHash = "sha256-56esSsDL6B9yuNAxJqWUHJJTg/elvulrrJMYd3mn+1E=";
 
   # The same build as .goreleaser.yaml (buildGoModule already passes -trimpath).
   subPackages = [ "cmd/sbxray" ];
