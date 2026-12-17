@@ -103,9 +103,9 @@ backend = "go:github.com/go-gremlins/gremlins/cmd/gremlins"
 specifiers = ["0.6.0"]
 
 [[tools."go:github.com/mpyw/declscope/cmd/declscope"]]
-version = "0.25.0"
+version = "0.28.0"
 backend = "go:github.com/mpyw/declscope/cmd/declscope"
-specifiers = ["0.25.0"]
+specifiers = ["0.28.0"]
 
 [[tools."go:golang.org/x/vuln/cmd/govulncheck"]]
 version = "1.10.0"

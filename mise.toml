@@ -2,7 +2,7 @@
 # through jdx/mise-action, and mise.lock records their checksums.
 [tools]
 go = "1.27.4"
-"go:github.com/mpyw/declscope/cmd/declscope" = "0.25.0"
+"go:github.com/mpyw/declscope/cmd/declscope" = "0.28.0"
 "go:github.com/go-gremlins/gremlins/cmd/gremlins" = "0.6.0"
 hk = "2.13.0"
 pkl = "0.33.1"
