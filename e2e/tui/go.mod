@@ -1,6 +1,6 @@
 module github.com/kotarotaniguchi0523/sbxray/e2e/tui
 
-go 1.27.4
+go 1.27.5
 
 require github.com/microsoft/tui-test/bindings/go v0.1.1
 

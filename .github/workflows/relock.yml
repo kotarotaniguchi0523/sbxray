@@ -32,7 +32,7 @@ jobs:
       contents: write # push the regenerated lock to the PR branch
       actions: write # dispatch ci.yml on the PR branch
       pull-requests: read # list the files the PR changes
-    # Go 1.27.4 builds from source until nixpkgs ships it (nix/package.nix).
+    # Go 1.27.5 builds from source until nixpkgs ships it (nix/package.nix).
     timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
