@@ -1,122 +1,200 @@
 package main
 
-// The documents repeat parts of the command-line contract. Those parts are
-// generated from it: `mise run generate` (UPDATE_GENERATED=1) rewrites
-// them, and without it these tests fail when a document is out of date.
+// The READMEs embed components (components.go). `mise run generate`
+// (UPDATE_GENERATED=1) replaces their output, images included; without it
+// these tests fail when a document differs from what the code draws now.
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/kotarotaniguchi0523/sbxray/internal/render/tui"
 )
 
+//declscope:shared // screens_test.go rewrites the images with it
 var updateGenerated = os.Getenv("UPDATE_GENERATED") == "1"
 
-// documents lists the files with generated blocks and the blocks each must
-// have.
-var documents = map[string][]string{
-	"../../README.md":     {"commands", "flags", "exit-codes"},
-	"../../README.ja.md":  {"commands", "flags", "exit-codes"},
-	"skills/core.md":      {"exit-codes", "guides"},
-	"skills/core_full.md": {"command-names", "flags"},
-	"skills/memory.md":    {"memory-flags"},
-	"skills/disk.md":      {"disk-flags"},
+const directiveEnd = "<!-- ::end -->"
+
+// readmeComponents are all components, with those only a README can show.
+func readmeComponents(t *testing.T) map[string]component {
+	set := maps.Clone(components)
+	set["screen"] = func(attrs map[string]string, ja bool) (string, error) { return screenComponent(t, attrs["name"], ja) }
+	set["views"] = func(_ map[string]string, ja bool) (string, error) {
+		var rows [][2]string
+		for i, v := range tui.Views {
+			name := fmt.Sprintf("`%d %s`", i+1, v.Name)
+			rows = append(rows, [2]string{pick(ja, name+" ("+v.En+")", name), pick(ja, v.DescriptionEn, v.DescriptionJa)})
+		}
+		return table(pick(ja, "View", "画面"), rows, ja), nil
+	}
+	set["keys"] = func(_ map[string]string, ja bool) (string, error) {
+		var rows [][2]string
+		for _, k := range tui.Keys {
+			rows = append(rows, [2]string{"`" + strings.Join(keyNames(k.Keys), "` `") + "`", pick(ja, k.En, k.Ja)})
+		}
+		return table(pick(ja, "Key", "キー"), rows, ja), nil
+	}
+	return set
 }
 
-// block is the current text of a generated block.
-func block(file, name string) string {
-	ja := strings.HasSuffix(file, ".ja.md")
-	head := func(first string) string {
-		if ja {
-			return "| " + map[string]string{"Flag": "フラグ", "Command": "コマンド"}[first] + " | 説明 |\n|---|---|\n"
+var keySeparator = regexp.MustCompile(` / |, `)
+
+// keyNames splits the keys of one help row; "/" alone is a key.
+func keyNames(s string) []string { return keySeparator.Split(s, -1) }
+
+// expandReadme replaces what stands between each directive comment and its
+// end with the component's current output.
+func expandReadme(text string, set map[string]component, ja bool) (string, error) {
+	var out []string
+	lines := strings.Split(text, "\n")
+	for i := 0; i < len(lines); i++ {
+		out = append(out, lines[i])
+		inner, isComment := strings.CutPrefix(lines[i], "<!-- ")
+		drawn, ok, err := expandDirective(strings.TrimSuffix(inner, " -->"), set, ja)
+		if err != nil {
+			return "", err
 		}
-		return "| " + first + " | Description |\n|---|---|\n"
+		if !isComment || !ok {
+			continue
+		}
+		end := slices.Index(lines[i:], directiveEnd)
+		if end < 0 {
+			return "", fmt.Errorf("%s has no %s", lines[i], directiveEnd)
+		}
+		out = append(out, "", strings.TrimSuffix(drawn, "\n"), "", directiveEnd)
+		i += end
 	}
-	table := func(list []flagSpec) string {
-		out := head("Flag")
-		for _, f := range list {
-			if f.AliasOf == "" {
-				out += row(flagLabel(list, f), flagText(f, ja))
-			}
-		}
-		return out
-	}
-	switch name {
-	case "commands":
-		out := head("Command")
-		for _, c := range leafCommands() {
-			text := c.Description
-			if ja {
-				text = c.Ja
-			}
-			out += row(c.Usage, text)
-		}
-		return out
-	case "flags":
-		if strings.HasPrefix(file, "../") {
-			return table(flags)
-		}
-		var parts []string
-		for _, g := range flagGroups {
-			list := slices.DeleteFunc(slices.Clone(flags), func(f flagSpec) bool { return f.Group != g })
-			parts = append(parts, "### "+g+"\n\n"+table(list))
-		}
-		return strings.Join(parts, "\n")
-	case "exit-codes":
-		codes := []int{exitOK, exitThreshold, exitUsage}
-		if ja {
-			return "終了コード: " + exitText(codes, true) + "。\n"
-		}
-		return "Exit codes: " + exitText(codes, false) + ".\n"
-	case "guides":
-		out := ""
-		for _, s := range builtinSkills {
-			out += "- `sbxray skills get " + s.name + "`: " + s.description() + "\n"
-		}
-		return out
-	case "command-names":
-		return "Use `--` before a path if a filename matches a command (`" + strings.Join(commandNames(), "`, `") + "`).\n"
-	case "memory-flags":
-		return table(memoryFlags)
-	case "disk-flags":
-		return table(diskFlags)
-	}
-	panic("unknown block " + name)
+	return strings.Join(out, "\n"), nil
 }
 
-func row(code, text string) string {
-	return "| `" + strings.ReplaceAll(code, "|", `\|`) + "` | " + strings.ReplaceAll(text, "|", `\|`) + " |\n"
-}
-
-var generatedBlock = regexp.MustCompile(`(?s)(<!-- BEGIN GENERATED ([a-z-]+)[^\n]*-->\n)(.*?)(<!-- END GENERATED -->\n)`)
-
-func TestGeneratedDocuments(t *testing.T) {
+func TestReadmesShowWhatTheCodeDraws(t *testing.T) {
 	t.Parallel()
-	for file, want := range documents {
+	for _, file := range []string{"../../README.md", "../../README.ja.md"} {
 		raw, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
 		}
-		var have []string
-		text := generatedBlock.ReplaceAllStringFunc(string(raw), func(s string) string {
-			m := generatedBlock.FindStringSubmatch(s)
-			have = append(have, m[2])
-			if !slices.Contains(want, m[2]) {
-				t.Errorf("%s has an unexpected generated block %q", file, m[2])
-				return s
-			}
-			return m[1] + "\n" + block(file, m[2]) + "\n" + m[4]
-		})
-		slices.Sort(have)
-		if expected := slices.Sorted(slices.Values(want)); !slices.Equal(have, expected) {
-			t.Errorf("%s has the generated blocks %v, want %v", file, have, expected)
+		text, err := expandReadme(string(raw), readmeComponents(t), strings.HasSuffix(file, ".ja.md"))
+		if err != nil {
+			t.Errorf("%s: %v", filepath.Base(file), err)
 			continue
 		}
+		// A deleted directive would leave its last output behind as text.
+		for name := range readmeComponents(t) {
+			if !strings.Contains(text, "<!-- ::"+name) && name != "guides" && name != "command-names" {
+				t.Errorf("%s does not embed ::%s", filepath.Base(file), name)
+			}
+		}
 		golden(t, file, string(raw), text)
+	}
+}
+
+func TestDirectives(t *testing.T) {
+	t.Parallel()
+	got, err := expandGuide("a\n::flags{command=\"disk\"}\n```\n::flags\n```\nb")
+	if err != nil || !strings.Contains(got, "| `--snapshot FILE` |") || !strings.HasSuffix(got, "```\n::flags\n```\nb") {
+		t.Errorf("%v\n%s", err, got)
+	}
+	for _, bad := range []string{"::flagz", `::flags{command="dsik"}`, "::flags{command=disk}"} {
+		if out, err := expandGuide(bad + "\n"); err == nil {
+			t.Errorf("%s was accepted: %s", bad, out)
+		}
+	}
+	if _, err := expandReadme("<!-- ::flags -->\nx\n", components, false); err == nil {
+		t.Error("a directive without its end was accepted")
+	}
+	// The guides keep directives only: a pasted table would go stale.
+	files, _ := filepath.Glob("skills/*.md")
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(raw), "| Flag |") {
+			t.Errorf("%s has a hand-written flag table; use ::flags", f)
+		}
+		if _, err := expandGuide(string(raw)); err != nil {
+			t.Errorf("%s: %v", f, err)
+		}
+	}
+}
+
+// Rules every command follows, so that a new one is consistent from its
+// declaration on.
+func TestContractRules(t *testing.T) {
+	t.Parallel()
+	verbs := []string{"list", "get", "diagnose"}
+	described := map[string]flagSpec{}
+	for _, c := range commands {
+		for _, s := range c.Subcommands {
+			if !slices.Contains(verbs, s.Name) {
+				t.Errorf("%s: %q is not one of the verbs %v", s.Usage, s.Name, verbs)
+			}
+		}
+		for _, leaf := range leavesOf(c) {
+			if c.Name == "help" {
+				continue
+			}
+			for _, want := range []string{"--json", "--help", "-h"} {
+				if _, ok := findFlag(leaf.Flags, want); !ok {
+					t.Errorf("%s does not take %s", leaf.Usage, want)
+				}
+			}
+			for _, f := range leaf.Flags {
+				if top, ok := findFlag(flags, f.Name); ok && top.Type != f.Type {
+					t.Errorf("%s: %s is a %s here and a %s at the top level", leaf.Usage, f.Name, f.Type, top.Type)
+				}
+				if other, ok := described[f.Name]; ok && other.Type != f.Type {
+					t.Errorf("%s: %s has two types", leaf.Usage, f.Name)
+				}
+				described[f.Name] = f
+			}
+		}
+		if prose[c.Name].intro == "" {
+			t.Errorf("help %s has no introduction", c.Name)
+		}
+	}
+}
+
+// The help panel and the READMEs list the same keys; both must match the
+// keys the TUI handles.
+func TestKeysMatchTheTUI(t *testing.T) {
+	t.Parallel()
+	raw, err := os.ReadFile("../../internal/render/tui/tui.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	handled := map[string]bool{}
+	for _, m := range regexp.MustCompile(`(?m)^\s+case ("[^\n]*"):`).FindAllStringSubmatch(string(raw), -1) {
+		for _, k := range regexp.MustCompile(`"([^"]+)"`).FindAllStringSubmatch(m[1], -1) {
+			handled[k[1]] = true
+		}
+	}
+	explained := map[string]bool{}
+	for _, row := range tui.Keys {
+		for _, k := range keyNames(row.Keys) {
+			k = strings.NewReplacer("↑", "up", "↓", "down").Replace(strings.ToLower(k))
+			explained[k] = true
+			if !handled[k] {
+				t.Errorf("the help explains %q, which the TUI does not handle", k)
+			}
+		}
+	}
+	// Second ways to press an explained key.
+	for _, k := range []string{"tab", "shift+tab", "left", "right", ".", ",", "pgdown", "pgup", "ctrl+d", "ctrl+u", "ctrl+c", "backspace"} {
+		explained[k] = true
+	}
+	for k := range handled {
+		if !explained[k] {
+			t.Errorf("the TUI handles %q, which the help does not explain", k)
+		}
 	}
 }
 
@@ -133,6 +211,8 @@ func TestHelpMatchesItsGolden(t *testing.T) {
 }
 
 // golden compares a file with its generated text, or rewrites it.
+//
+//declscope:shared // screens_test.go keeps the images with it
 func golden(t *testing.T, file, have, want string) {
 	t.Helper()
 	switch {

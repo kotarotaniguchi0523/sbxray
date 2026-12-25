@@ -24,15 +24,23 @@ sandbox を起動する前に、最終設定・セキュリティ境界・出典
 - 稼働中 sandbox とのズレ検出: 読み取り専用の `sbx` コマンドだけで実体と比較。シークレットの値は一切取得しません。
 - 単一静的バイナリ: 対話 TUI、テキスト、値を厳しく伏せた JSON（`--json`）で出力。
 
+<!-- ::screen{name="overview"} -->
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/tui-overview-dark.svg">
   <img alt="sbxray の TUI：概要（宣言と稼働中の sandbox の照合）" src="docs/images/tui-overview-light.svg">
 </picture>
 
+<!-- ::end -->
+
+<!-- ::screen{name="risk"} -->
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/tui-risk-dark.svg">
   <img alt="sbxray の TUI：リスク一覧とズレの詳細" src="docs/images/tui-risk-light.svg">
 </picture>
+
+<!-- ::end -->
 
 > [!NOTE]
 > **`sbx` v0.54.0** を前提としています（[`.github/sbx-version`](.github/sbx-version)）。静的解析の範囲外（リモート kit、`:dev` テンプレート、ホスト共通ポリシー、未知の capability）は `--text` / `--json` の **Coverage** に毎回出力されます。TUI では、ファイルが指しているもの（リモート kit、`:dev` テンプレート、未知の capability）を `4 ファイル` に `未展開` として表示し、どの実行にも共通する前提（ホスト共通ポリシー、組み込みのエージェント、保存済みのシークレット）はヘルプ（`?`）で説明します。
@@ -81,7 +89,7 @@ sbxray . --text --fail-on=warning
 sbxray . --json > plan.json
 ```
 
-<!-- BEGIN GENERATED flags: edit cmd/sbxray/*.go, then run `mise run generate` -->
+<!-- ::flags -->
 
 | フラグ | 説明 |
 |---|---|
@@ -104,17 +112,17 @@ sbxray . --json > plan.json
 | `--version` | バージョン・IR スキーマ・対象の `sbx` を表示 |
 | `-h, --help` | ヘルプを表示 |
 
-<!-- END GENERATED -->
+<!-- ::end -->
 
-<!-- BEGIN GENERATED exit-codes: edit cmd/sbxray/*.go, then run `mise run generate` -->
+<!-- ::exit-codes -->
 
 終了コード: `0` 正常、`1` `--fail-on` の基準に到達、`2` 引数の誤りか解析の失敗。
 
-<!-- END GENERATED -->
+<!-- ::end -->
 
 ### コマンド
 
-<!-- BEGIN GENERATED commands: edit cmd/sbxray/*.go, then run `mise run generate` -->
+<!-- ::commands -->
 
 | コマンド | 説明 |
 |---|---|
@@ -125,29 +133,41 @@ sbxray . --json > plan.json
 | `sbxray memory diagnose [flags]` | 複数の sandbox のメモリの逼迫を診断（読み取り専用） |
 | `sbxray disk diagnose [flags]` | sandbox 自身のディスクの逼迫を診断（読み取り専用） |
 
-<!-- END GENERATED -->
+<!-- ::end -->
 
 ## TUI
 
-| 画面 | 内容 |
+<!-- ::views -->
+
+| 画面 | 説明 |
 |---|---|
 | `1 概要` | 構成の申告書。ファイルの宣言と、稼働中なら `sbx` の実体を並べ、違うところに印を付ける |
 | `2 リスク` | 実体とのズレ・診断・リスク項目の順に区分し、各区分の中を深刻度順に表示 |
 | `3 設定` | 全項目の一覧（`g` でレイヤー別 / 境界別 / kit 別に切り替え） |
 | `4 ファイル` | 入力ファイルと kit の一覧（SHA-256・未展開リモートの表示） |
 
+<!-- ::end -->
+
 行の印は左端に 1 つだけです（`✗` 高、`!` 中）。境界の目印の一覧は詳細ペインに出ます。色は端末の 16 色だけを使うので明るい背景でも暗い背景でも読め、印は記号なので色がなくても意味が伝わります。
 
 詳細ペインでは公式ドキュメントの見解、OWASP 等の外部基準、sbxray 独自の境界判定、上書き履歴、`file:line` の出典を日本語で表示します。マウス操作・`NO_COLOR` に対応しています。
 
-| キー | 動作 |
+<!-- ::keys -->
+
+| キー | 説明 |
 |---|---|
-| `1`–`4` / `[` `]` | 画面の切り替え |
-| `j` `k` / `h` `l` | 移動 / ペイン切り替え |
-| `Enter` / `Esc` | 詳細を開く / 戻る |
-| `g` / `f` / `/` | まとめ方切り替え（`3 設定`）/ レイヤー絞り込み / 検索 |
-| `<` `>` / `s` | 対象 sandbox 切り替え / 一覧から選択 |
-| `?` / `q` | ヘルプ / 終了 |
+| `1` `2` `3` `4` `[` `]` | 画面切替（概要 / リスク / 設定 / ファイル） |
+| `<` `>` `s` | 対象の sandbox を切替 / 一覧から選ぶ（対象が複数のとき） |
+| `j` `k` `↑` `↓` | 移動（詳細ペインではスクロール） |
+| `h` `l` | ペイン移動（狭い画面では戻る / 詳細） |
+| `Enter` `Esc` | 詳細を開く（概要では詳細へ移動）/ 戻る・検索解除 |
+| `g` | 設定のグループ切替（層別 / 境界別 / kit別） |
+| `f` | レイヤー絞り込み（入力ファイル・kit を順に切替） |
+| `/` | 検索（Enter で確定、Esc で解除） |
+| `?` | このヘルプ（j / k でスクロール、ほかのキーで閉じる） |
+| `q` | 終了（1 行要約を出力） |
+
+<!-- ::end -->
 
 ## 稼働中 sandbox との比較と値の伏せ方
 

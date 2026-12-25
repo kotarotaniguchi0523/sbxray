@@ -4,7 +4,6 @@ import (
 	"embed"
 	"fmt"
 	"io"
-	"regexp"
 	"strings"
 )
 
@@ -71,10 +70,6 @@ var skillsGetFlags = append([]flagSpec{
 	boolean("--json", "Report errors as JSON", "エラーを JSON で出力"),
 	boolean("--full", "Include full reference material (get only; core has it)", "全リファレンスも含める（`get` のみ。`core` にある）"),
 }, helpFlags...)
-
-// generatedMark matches the lines that delimit a generated block, each with
-// the blank line inside the block. Readers of a guide do not need them.
-var generatedMark = regexp.MustCompile(`<!-- BEGIN GENERATED [^\n]*-->\n\n|\n<!-- END GENERATED -->\n`)
 
 //declscope:shared // main.go dispatches `sbxray skills ...` subcommands here.
 func runSkills(args []string, stdout, stderr io.Writer) int {
@@ -144,15 +139,18 @@ func runSkillsGet(args []string, stdout, stderr io.Writer, jsonMode bool) int {
 			return report(stderr, jsonMode, problem("load", err.Error(), "sbxray skills list", "", nil))
 		}
 		_, body := parseSkillDoc(string(raw))
-		fmt.Fprint(stdout, generatedMark.ReplaceAllString(body, ""))
 		if full && s.fullFile != "" {
 			extra, err := embeddedSkills.ReadFile(s.fullFile)
 			if err != nil {
 				return report(stderr, jsonMode, problem("load", err.Error(), "sbxray skills list", "", nil))
 			}
-			fmt.Fprintln(stdout)
-			fmt.Fprint(stdout, generatedMark.ReplaceAllString(string(extra), ""))
+			body += "\n" + string(extra)
 		}
+		guide, err := expandGuide(body)
+		if err != nil {
+			return report(stderr, jsonMode, problem("load", err.Error(), "sbxray skills list", "", nil))
+		}
+		fmt.Fprint(stdout, guide)
 		return exitOK
 	}
 	var names []string

@@ -24,15 +24,23 @@ Inspect effective config, security boundaries, provenance, and live drift before
 - **Live drift detection** — Compare declarations against existing `sbx` sandboxes using read-only commands without ever reading secret values.
 - **Single static binary** — Output as an interactive TUI, plain text, or strictly redacted JSON (`--json`).
 
+<!-- ::screen{name="overview"} -->
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/tui-overview-dark.svg">
   <img alt="sbxray TUI: the Overview manifest compares declarations with a running sandbox" src="docs/images/tui-overview-light.svg">
 </picture>
 
+<!-- ::end -->
+
+<!-- ::screen{name="risk"} -->
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/tui-risk-dark.svg">
   <img alt="sbxray TUI: the Risk list beside the drift detail" src="docs/images/tui-risk-light.svg">
 </picture>
+
+<!-- ::end -->
 
 > [!NOTE]
 > Targets **`sbx` v0.54.0** ([`.github/sbx-version`](.github/sbx-version)). Items outside static analysis (remote kits, `:dev` templates, host-wide policies, unknown capabilities) are always reported under **Coverage** in `--text` / `--json`; those a file names (remote kits, `:dev` templates, unknown capabilities) are also marked `未展開` in `4 ファイル`, and the premises every run shares (host-wide policies, the built-in agent, stored secrets) are explained in the help (`?`).
@@ -81,7 +89,7 @@ sbxray . --text --fail-on=warning
 sbxray . --json > plan.json
 ```
 
-<!-- BEGIN GENERATED flags: edit cmd/sbxray/*.go, then run `mise run generate` -->
+<!-- ::flags -->
 
 | Flag | Description |
 |---|---|
@@ -104,17 +112,17 @@ sbxray . --json > plan.json
 | `--version` | Print version, IR schema, and target sbx version |
 | `-h, --help` | Show this help |
 
-<!-- END GENERATED -->
+<!-- ::end -->
 
-<!-- BEGIN GENERATED exit-codes: edit cmd/sbxray/*.go, then run `mise run generate` -->
+<!-- ::exit-codes -->
 
 Exit codes: 0 ok, 1 --fail-on threshold reached, 2 usage or parse error.
 
-<!-- END GENERATED -->
+<!-- ::end -->
 
 ### Commands
 
-<!-- BEGIN GENERATED commands: edit cmd/sbxray/*.go, then run `mise run generate` -->
+<!-- ::commands -->
 
 | Command | Description |
 |---|---|
@@ -125,9 +133,11 @@ Exit codes: 0 ok, 1 --fail-on threshold reached, 2 usage or parse error.
 | `sbxray memory diagnose [flags]` | Diagnose memory pressure across sandboxes (read-only) |
 | `sbxray disk diagnose [flags]` | Diagnose how full a sandbox's own disks are (read-only) |
 
-<!-- END GENERATED -->
+<!-- ::end -->
 
 ## Interactive TUI
+
+<!-- ::views -->
 
 | View | Description |
 |---|---|
@@ -136,18 +146,28 @@ Exit codes: 0 ok, 1 --fail-on threshold reached, 2 usage or parse error.
 | `3 設定` (Items) | All resolved items (`g` toggles grouping by Layer / Boundary / Kit) |
 | `4 ファイル` (Sources) | Input files and kits with SHA-256 digests and unexpanded remote markers |
 
+<!-- ::end -->
+
 Rows carry at most one mark in the left margin (`✗` high, `!` medium); the full list of boundary tags is in the detail pane. Colours are the terminal's own 16 ANSI colours, so light and dark themes both work, and every mark is a glyph, so nothing depends on colour.
 
 Each detail pane shows official Docker Sandboxes docs, relevant OWASP references, and sbxray's boundary assessment (currently in Japanese), along with merge history and `file:line` provenance. Supports mouse navigation and `NO_COLOR`.
 
-| Key | Action |
+<!-- ::keys -->
+
+| Key | Description |
 |---|---|
-| `1`–`4` / `[` `]` | Switch view |
-| `j` `k` / `h` `l` | Navigate items / switch panes |
-| `Enter` / `Esc` | Open detail / go back |
-| `g` / `f` / `/` | Group (`Items`) / filter by layer / search |
-| `<` `>` / `s` | Switch target sandbox / sandbox picker |
-| `?` / `q` | Help / quit |
+| `1` `2` `3` `4` `[` `]` | Switch view |
+| `<` `>` `s` | Switch target sandbox / pick one from a list |
+| `j` `k` `↑` `↓` | Move (scrolls in the detail pane) |
+| `h` `l` | Switch panes (back / detail on a narrow screen) |
+| `Enter` `Esc` | Open the detail / go back, clear the search |
+| `g` | Group items by layer / boundary / kit |
+| `f` | Filter by layer (cycles through files and kits) |
+| `/` | Search (Enter confirms, Esc clears) |
+| `?` | Help (j / k scroll, any other key closes) |
+| `q` | Quit (prints a one-line summary) |
+
+<!-- ::end -->
 
 ## Live Drift & Redaction
 

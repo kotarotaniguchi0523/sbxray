@@ -19,11 +19,15 @@ const (
 
 type helpProse struct {
 	// intro follows the usage lines; outro ends the help.
-	intro, outro string
+	//
+	//declscope:shared(test) // docs_test.go checks it
+	intro string
+	outro string
 	// exits are the exit codes the command can return.
 	exits []int
 }
 
+//declscope:shared(test) // docs_test.go wants an introduction for every command
 var prose = map[string]helpProse{
 	"help": {
 		intro: `Statically resolves Docker Sandboxes environment files (sbxenv*.yaml) and local
@@ -145,7 +149,7 @@ func helpText(topic string) string {
 // leafCommands are the commands a person can run, without the parents that
 // only group them.
 //
-//declscope:shared(test) // docs_test.go: the documents list the same commands
+//declscope:shared // components.go: the documents list the same commands
 func leafCommands() []commandSpec {
 	var out []commandSpec
 	for _, c := range commands {
@@ -154,6 +158,7 @@ func leafCommands() []commandSpec {
 	return out
 }
 
+//declscope:shared // components.go gathers the flags of a command with it
 func leavesOf(c commandSpec) []commandSpec {
 	if len(c.Subcommands) > 0 {
 		return c.Subcommands
@@ -175,7 +180,7 @@ func flagRows(list []flagSpec) []helpRow {
 
 // flagLabel is a flag with its short form and the value it takes.
 //
-//declscope:shared(test) // docs_test.go: the documents label flags the same way
+//declscope:shared // components.go: the documents label flags the same way
 func flagLabel(list []flagSpec, f flagSpec) string {
 	label := f.Name
 	for _, a := range list {
@@ -195,7 +200,7 @@ func flagLabel(list []flagSpec, f flagSpec) string {
 
 // flagText is a flag's description with what the contract knows about it.
 //
-//declscope:shared(test) // docs_test.go: the documents describe flags the same way
+//declscope:shared // components.go: the documents describe flags the same way
 func flagText(f flagSpec, ja bool) string {
 	text, or, repeat, byDefault, open, end := f.Description, ": ", "repeatable", "default ", " (", ")"
 	if ja {
@@ -213,7 +218,7 @@ func flagText(f flagSpec, ja bool) string {
 	return text
 }
 
-//declscope:shared(test) // docs_test.go: the documents explain the exit codes in the same words
+//declscope:shared // components.go: the documents explain the exit codes in the same words
 func exitText(codes []int, ja bool) string {
 	var parts []string
 	for _, e := range exitCodes {

@@ -26,7 +26,7 @@ def checks(path):
         return {"lock"}
     if path == "README.md":
         return {"snapshot", "test"}
-    if path in {"README.ja.md", "DESIGN.md", "AGENTS.md"} or path.startswith("skills/"):
+    if path in {"README.ja.md", "DESIGN.md", "AGENTS.md"} or path.startswith(("skills/", "docs/images/")):
         return {"test"}  # cmd/sbxray checks their commands, layout, and generated blocks
     if path in {"LICENSE", ".goreleaser.yaml"}:
         return {"snapshot"}

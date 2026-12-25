@@ -35,7 +35,32 @@ const (
 	viewCount
 )
 
-var viewNames = []string{"概要", "リスク", "設定", "ファイル"}
+// Views explains the screens in tab order. The tabs take their names from
+// it, and the READMEs their table.
+var Views = [viewCount]struct{ Name, En, DescriptionEn, DescriptionJa string }{
+	{"概要", "Overview", "A manifest of the configuration: what the files declare and, with live data, what `sbx` actually has, stamped where they differ",
+		"構成の申告書。ファイルの宣言と、稼働中なら `sbx` の実体を並べ、違うところに印を付ける"},
+	{"リスク", "Risk", "Live drift, then diagnostics, then risky items, each section sorted by severity",
+		"実体とのズレ・診断・リスク項目の順に区分し、各区分の中を深刻度順に表示"},
+	{"設定", "Items", "All resolved items (`g` toggles grouping by Layer / Boundary / Kit)",
+		"全項目の一覧（`g` でレイヤー別 / 境界別 / kit 別に切り替え）"},
+	{"ファイル", "Sources", "Input files and kits with SHA-256 digests and unexpanded remote markers",
+		"入力ファイルと kit の一覧（SHA-256・未展開リモートの表示）"},
+}
+
+// Keys explains the keys. The help panel (?) and the READMEs both list it.
+var Keys = []struct{ Keys, En, Ja string }{
+	{"1 / 2 / 3 / 4, [ / ]", "Switch view", "画面切替（概要 / リスク / 設定 / ファイル）"},
+	{"< / >, s", "Switch target sandbox / pick one from a list", "対象の sandbox を切替 / 一覧から選ぶ（対象が複数のとき）"},
+	{"j / k, ↑ / ↓", "Move (scrolls in the detail pane)", "移動（詳細ペインではスクロール）"},
+	{"h / l", "Switch panes (back / detail on a narrow screen)", "ペイン移動（狭い画面では戻る / 詳細）"},
+	{"Enter / Esc", "Open the detail / go back, clear the search", "詳細を開く（概要では詳細へ移動）/ 戻る・検索解除"},
+	{"g", "Group items by layer / boundary / kit", "設定のグループ切替（層別 / 境界別 / kit別）"},
+	{"f", "Filter by layer (cycles through files and kits)", "レイヤー絞り込み（入力ファイル・kit を順に切替）"},
+	{"/", "Search (Enter confirms, Esc clears)", "検索（Enter で確定、Esc で解除）"},
+	{"?", "Help (j / k scroll, any other key closes)", "このヘルプ（j / k でスクロール、ほかのキーで閉じる）"},
+	{"q", "Quit (prints a one-line summary)", "終了（1 行要約を出力）"},
+}
 
 type groupMode int
 

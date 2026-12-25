@@ -21,18 +21,7 @@ sbxray memory diagnose --text --live
 
 ## Flags
 
-<!-- BEGIN GENERATED memory-flags: edit cmd/sbxray/*.go, then run `mise run generate` -->
-
-| Flag | Description |
-|---|---|
-| `--text` | Emit plain text (default) |
-| `--json` | Emit JSON (strictly redacted) |
-| `--redact` | Apply strict redaction to text |
-| `--live` | Read sandboxes with 'sbx ls --json --no-input' (read-only) |
-| `--offline` | Never run sbx (default) |
-| `-h, --help` | Show this help |
-
-<!-- END GENERATED -->
+::flags{command="memory"}
 
 ## Three Things Kept Apart
 

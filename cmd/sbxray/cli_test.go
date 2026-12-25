@@ -1078,6 +1078,9 @@ func TestHelpDescribeAndBehaviorAgree(t *testing.T) {
 	root := s.run(t, "help").stdout
 	doc := s.run(t, "describe").json(t)
 	full := s.run(t, "skills", "get", "core", "--full").stdout
+	if strings.Contains(full, "\n::") {
+		t.Error("the full guide shows a directive")
+	}
 	for _, v := range doc["flags"].([]any) {
 		if name := v.(map[string]any)["name"].(string); !strings.Contains(root, name) || !strings.Contains(full, name) {
 			t.Errorf("%s is missing from help or the full guide", name)
@@ -1148,8 +1151,8 @@ func TestJSONFieldsAreDocumented(t *testing.T) {
 	}
 	for name, fields := range guides {
 		guide := s.run(t, "skills", "get", name).stdout
-		if strings.Contains(guide, "GENERATED") || strings.Contains(guide, "\n\n\n") {
-			t.Errorf("the %s guide shows the marks of generated blocks", name)
+		if strings.Contains(guide, "\n::") || strings.Contains(guide, "\n\n\n") {
+			t.Errorf("the %s guide shows a directive or stray blank lines", name)
 		}
 		for _, f := range fields {
 			if !strings.Contains(guide, "`"+f) {

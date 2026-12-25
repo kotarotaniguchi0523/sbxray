@@ -174,8 +174,8 @@ func (m *Model) titleBar(w int, barFits bool) string {
 	tabW := 0
 	for level := 0; level < 3; level++ {
 		tabs, tabW = tabs[:0], 0
-		for i, n := range viewNames {
-			label := fmt.Sprintf("%d %s", i+1, n)
+		for i, v := range Views {
+			label := fmt.Sprintf("%d %s", i+1, v.Name)
 			if level == 2 && viewID(i) != m.view {
 				label = fmt.Sprint(i + 1)
 			}

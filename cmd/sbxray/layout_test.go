@@ -100,7 +100,12 @@ func TestMarkdownLayout(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, problem := range markdownProblems(string(raw)) {
+		// A guide is laid out as `sbxray skills get` prints it.
+		text, err := expandGuide(string(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, problem := range markdownProblems(text) {
 			t.Errorf("%s: %s", filepath.Base(file), problem)
 		}
 	}
@@ -114,8 +119,8 @@ func TestMarkdownLayoutCheckCatchesBrokenMarkdown(t *testing.T) {
 		"no blank before":   "text\n| a | b |\n|---|---|\n",
 		"open fence":        "```sh\nx\n",
 		"open code":         "| a | b |\n|---|---|\n| `x | z |\n",
-		"unpaired mark":     "<!-- BEGIN GENERATED flags -->\n\nx\n",
-		"mark beside table": "<!-- BEGIN GENERATED flags -->\n| a | b |\n|---|---|\n<!-- END GENERATED -->\n",
+		"unpaired mark":     "<!-- ::flags -->\n\nx\n",
+		"mark beside table": "<!-- ::flags -->\n| a | b |\n|---|---|\n<!-- ::end -->\n",
 	} {
 		if len(markdownProblems(text)) == 0 {
 			t.Errorf("%s: not detected", name)
@@ -125,7 +130,7 @@ func TestMarkdownLayoutCheckCatchesBrokenMarkdown(t *testing.T) {
 
 var (
 	separatorRow = regexp.MustCompile(`^\|(:?-+:?\|)+$`)
-	markLine     = regexp.MustCompile(`^<!-- (BEGIN|END) GENERATED`)
+	markLine     = regexp.MustCompile(`^<!-- ::(end)?`)
 )
 
 func markdownProblems(text string) []string {
@@ -146,11 +151,12 @@ func markdownProblems(text string) []string {
 			continue
 		}
 		if m := markLine.FindStringSubmatch(line); m != nil {
-			if open == (m[1] == "BEGIN") {
+			end := m[1] == "end"
+			if open != end {
 				out = append(out, "unpaired mark: "+line)
 			}
-			open = m[1] == "BEGIN"
-			if m[1] == "END" && previous != "" || m[1] == "BEGIN" && i+1 < len(lines) && lines[i+1] != "" {
+			open = !end
+			if end && previous != "" || !end && i+1 < len(lines) && lines[i+1] != "" {
 				out = append(out, "a mark needs a blank line inside the block: "+line)
 			}
 		}

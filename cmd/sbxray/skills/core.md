@@ -12,11 +12,7 @@ description: Core agent workflow, exit codes, JSON IR fields, and rules (--full 
 2. **Never run mutating `sbx` commands** when using `sbxray` for inspection. `sbxray --live` only runs read-only list commands (`--json --no-input`) and never reads secret values.
 3. **Trust exit codes** (listed below).
 
-<!-- BEGIN GENERATED exit-codes: edit cmd/sbxray/*.go, then run `mise run generate` -->
-
-Exit codes: 0 ok, 1 --fail-on threshold reached, 2 usage or parse error.
-
-<!-- END GENERATED -->
+::exit-codes
 
 ## Standard Inspection Loop
 
@@ -52,14 +48,6 @@ Key top-level fields in `schemaVersion: "1"`:
 
 - Full flag reference & troubleshooting: `sbxray skills get core --full`
 
-<!-- BEGIN GENERATED guides: edit cmd/sbxray/*.go, then run `mise run generate` -->
-
-- `sbxray skills get core`: Core agent workflow, exit codes, JSON IR fields, and rules (--full adds flag reference, JSON schema example, and troubleshooting)
-- `sbxray skills get ci`: CI and pull request gating with --fail-on, --redact, and --cloud
-- `sbxray skills get live-drift`: Read-only comparison against running sbx sandboxes with --live
-- `sbxray skills get memory`: Read-only memory pressure diagnosis across sandboxes with stop, limit-review, and disk cleanup candidates
-- `sbxray skills get disk`: Read-only diagnosis of a sandbox's own root disk (space and inodes), kept apart from the host's, with safe cleanup candidates
-
-<!-- END GENERATED -->
+::guides
 
 Use `sbxray describe [command]` for the CLI contract and `sbxray skills list --json` for the skill catalog.

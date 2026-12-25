@@ -24,16 +24,7 @@ sbx exec <sandbox-name> sh -c 'export LC_ALL=C; df -PkT / /var/lib/docker; df -P
 
 ## Flags
 
-<!-- BEGIN GENERATED disk-flags: edit cmd/sbxray/*.go, then run `mise run generate` -->
-
-| Flag | Description |
-|---|---|
-| `--text` | Emit plain text (default) |
-| `--json` | Emit JSON (no paths; --snapshot can read it back) |
-| `--snapshot FILE` | Read values taken in a guest instead of measuring ('-' for stdin) |
-| `-h, --help` | Show this help |
-
-<!-- END GENERATED -->
+::flags{command="disk"}
 
 ## Output Fields
 
