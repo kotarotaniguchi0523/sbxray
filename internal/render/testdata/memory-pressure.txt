@@ -1,0 +1,59 @@
+sbxray: メモリの診断（読み取りだけ。sandbox を止めたり消したり、設定を変えたりしません）
+
+== ホスト（sandbox を動かしているマシン。sandbox の中ではない） ==
+  読み取り元: test
+  物理メモリ: 16.0 GiB
+  メモリ圧力: critical（深刻）
+  スワップ: 1.0 GiB 使用（全体 2.0 GiB）
+
+== sandbox ごとの上限とゲスト内の使用量 ==
+  web-app  稼働中
+       上限: 12.0 GiB（宣言 12g）
+       ゲスト内の使用量: 不明
+  端末\x1b[31m\u202eevil  稼働中
+       上限: 不明
+       宣言ファイルが見つからないため不明です。
+       ゲスト内の使用量: 不明
+  old  停止中
+       上限: 8.0 GiB（既定値から見込んだ値）
+       ゲスト内の使用量: 不明
+  稼働中 2 台・停止中 1 台・未作成 0 台。稼働中の上限の合計 12.0 GiB（ホストの 75%）、上限不明 1 台
+
+== 診断 ==
+  HIGH ホストのメモリ圧力が critical です
+       根拠: macOS の kern.memorystatus_vm_pressure_level が critical を示しています。
+  LOW  ホストがスワップを使っています
+       根拠: スワップの使用 1.0 GiB（全体 2.0 GiB）。macOS の vm.swapusage の値です。
+
+== 止める候補（優先順。sbxray は止めません） ==
+  圧迫の兆候があります。使っていない sandbox から止めることを検討してください（sbxray は止めません）。
+  1. web-app
+       最終使用: 2026-12-20（5 日前）
+       上限: 12.0 GiB（宣言）
+       手動で止めるなら: sbx stop web-app
+  2. 端末\x1b[31m\u202eevil
+       最終使用: 2026-12-24（1 日前）
+       上限: 不明
+       宣言ファイルが見つかりません。
+
+== 上限を見直す候補 ==
+  (なし)
+
+== ディスク整理の候補（メモリとは別の話です） ==
+  1. old
+       停止中です。sandbox のディスク使用量は sbx ls が返さないため不明です。
+       最終使用: 2026-11-01（54 日前）
+  使用量を確かめるコマンド（sbxray は実行しません）
+    sbx df（イメージ・コンテナ・ボリュームのディスク使用量と、消せる量の見積もりを見る）
+    sbx prune --dry-run（停止中の sandbox のうち、sbx prune で消えるものを消さずに確かめる）
+    sbx template prune --dry-run（使われていないイメージのうち、消えるものを消さずに確かめる）
+  sandbox の中のルート（/）の空きは、その sandbox の中で sbxray disk diagnose を実行すると分かります。
+
+== この診断の制限 ==
+  - ゲスト（sandbox の中）のメモリ使用量は、sbxray が実行する sbx の一覧コマンドでは取得できないため、不明としています。各 sandbox の使用量は引数なしで sbx を実行したときのダッシュボードで見られます（https://docs.docker.com/ai/sandboxes/usage/）。
+  - 上限は宣言ファイルの sandboxOptions.memory で、使用量ではありません。宣言のない sandbox、sbx create の --memory で作った sandbox、作成後に宣言を変えた sandbox では実際の上限と違うことがあります。
+  - 上限の変更が既存の sandbox にいつ反映されるかは、公式ドキュメントで確かめられなかったため示していません。
+  - ホストの値（物理メモリ・スワップ・メモリ圧力）は、sandbox の使用量とは別のものです。ホスト全体の状態で、sandbox 以外のアプリの分も含みます。
+  - cloud の sandbox は数えていません（cloud の sandbox は sbx --cloud ls で別に一覧します）。
+  - 「既定値から見込んだ上限」は公式の説明（https://docs.docker.com/reference/cli/sbx/create/）といまのホストの物理メモリから計算した値です。
+  - sbxray は sandbox を止めたり消したり、設定を変えたりしません。示したコマンドは確かめたうえで自分で実行するためのものです。

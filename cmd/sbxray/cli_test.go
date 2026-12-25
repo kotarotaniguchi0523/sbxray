@@ -1119,3 +1119,42 @@ func TestHelpDescribeAndBehaviorAgree(t *testing.T) {
 		t.Errorf("an unknown topic: exit %d, stderr %q", r.code, r.stderr)
 	}
 }
+
+// The fields of the JSON documents are explained by hand, so they are
+// compared with what the binary emits.
+func TestJSONFieldsAreDocumented(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	s.write(t, "sbxenv.yaml", memoryEnv)
+	path, _ := s.fakeSbx(t)
+	keys := func(doc map[string]any) []string {
+		var out []string
+		for k := range doc {
+			out = append(out, k)
+		}
+		slices.Sort(out)
+		return out
+	}
+
+	plan := keys(s.runPath(t, path, "--json", "--live").json(t))
+	declared := keys(s.run(t, "describe").json(t)["jsonOutputFields"].(map[string]any))
+	if !slices.Equal(plan, declared) {
+		t.Errorf("describe explains %v, the output has %v", declared, plan)
+	}
+	guides := map[string][]string{
+		"core":   plan,
+		"memory": keys(s.runPath(t, path, "memory", "diagnose", "--json", "--live").json(t)),
+		"disk":   keys(s.run(t, "disk", "diagnose", "--json").json(t)),
+	}
+	for name, fields := range guides {
+		guide := s.run(t, "skills", "get", name).stdout
+		if strings.Contains(guide, "GENERATED") || strings.Contains(guide, "\n\n\n") {
+			t.Errorf("the %s guide shows the marks of generated blocks", name)
+		}
+		for _, f := range fields {
+			if !strings.Contains(guide, "`"+f) {
+				t.Errorf("the %s guide does not explain %s", name, f)
+			}
+		}
+	}
+}

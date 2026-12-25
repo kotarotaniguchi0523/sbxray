@@ -34,16 +34,6 @@ import (
 //declscope:shared // describe reports the release version.
 var version = "dev"
 
-// Exit codes.
-//
-//declscope:shared // skills.go returns the same CLI exit codes.
-const (
-	exitOK    = 0
-	exitUsage = 2
-)
-
-const exitThreshold = 1
-
 func main() {
 	os.Exit(run(os.Args[1:], env{
 		stdin: os.Stdin, stdout: os.Stdout, stderr: os.Stderr,
@@ -99,179 +89,36 @@ type options struct {
 	version      bool
 }
 
-const usage = `Usage: sbxray [PATH...] [flags]
-       sbxray <command> [args]
-
-Statically resolves Docker Sandboxes environment files (sbxenv*.yaml) and local
-kits (./kits/*) offline, showing effective config, provenance, boundaries,
-diagnostics, and optional read-only drift against running sandboxes.
-
-Examples:
-  sbxray                                  Interactive TUI (auto-discovers files & sandboxes)
-  sbxray --json                           Structured, strictly redacted JSON output
-  sbxray base.sbxenv.yaml local.sbxenv.yaml --env-arg workspace=./app
-  sbxray . --text --fail-on=warning       CI gate (exit 1 on warnings or errors)
-  sbxray . --json --live                  Include read-only live sandbox drift
-
-Commands:
-  help [command]          Show help (e.g. 'sbxray help skills')
-  describe [command]      Print the CLI contract as JSON
-  skills [list] [--json]  List built-in agent skills embedded in this binary
-  skills get <name>       Print a built-in skill guide (e.g. 'core', 'ci', 'disk')
-  memory diagnose         Diagnose memory pressure across sandboxes (read-only)
-  disk diagnose           Diagnose how full a sandbox's own root disk is (read-only)
-
-For coding agents:
-  Always use --json (preferred) or --text instead of the interactive TUI.
-  Run 'sbxray skills get core' (or 'sbxray skills list') to read version-matched
-  instructions directly from this binary without searching the web.
-
-Output & mode flags (default: TUI on a TTY, otherwise --text):
-  --json                  Emit schemaVersion "1" JSON IR (strictly redacted)
-  --text                  Emit plain-text summary
-  --redact                Apply strict redaction to TUI / --text too
-  --fail-on LEVEL         Exit 1 when reached: none (default) | warning | error |
-                          critical | high | medium | low
-  --live                  Compare against running sbx sandboxes (read-only)
-  --offline               Never run sbx (default for explicit paths, --text, --json)
-
-sbx env create compatible flags:
-  --env-arg NAME=VALUE    Environment argument (repeatable; highest priority)
-  --env-args-file FILE    NAME=VALUE lines (repeatable; later files win)
-  --kit-arg [KIT.]NAME=VALUE  Override kit argument (repeatable)
-  --kit-args-file FILE    Kit argument lines (repeatable)
-  --name NAME             Override sandbox name
-  --clone[=true|false]    Override workspace.clone
-  --skip-host-commands    Treat lifecycle and local MCP commands as skipped
-  --cloud                 Validate for sbx --cloud
-  --ttl DURATION          Cloud expiration (with --cloud)
-  --on-timeout ACTION     Cloud expiration action (with --cloud)
-
-General flags:
-  --version               Print version, IR schema, and target sbx version
-  -h, --help              Show this help
-
-Pass '--' before a path if a filename matches a command (e.g. 'sbxray -- help').
-Exit codes: 0 ok, 1 --fail-on threshold reached, 2 usage or parse error.
-`
-
-func flagTakesValue(arg string) bool {
-	for _, f := range flags {
-		if f.Name == arg {
-			return f.Type == "string"
-		}
-	}
-	return false
-}
-func unknownFlag(arg string) error {
-	return problem("unknown_flag", "unknown flag "+arg, "sbxray skills get core --full", arg, flagNames(flags))
-}
-
-//declscope:shared // memory.go and disk.go answer a usage error in JSON the same way
-func wantsJSON(args []string) bool {
-	enabled := false
-	for i := 0; i < len(args); i++ {
-		name, value, assigned := strings.Cut(args[i], "=")
-		switch {
-		case args[i] == "--":
-			return enabled
-		case name == "--json":
-			enabled = !assigned || strings.EqualFold(value, "true") || value == "1"
-		case flagTakesValue(name) && !assigned:
-			i++
-		}
-	}
-	return enabled
-}
 func parseArgs(args []string) (*options, error) {
-	o := &options{failOn: "none"}
-	for i := 0; i < len(args); i++ {
-		a := args[i]
-		if a == "--" {
-			o.paths = append(o.paths, args[i+1:]...)
-			break
-		}
-		if a == "-h" || a == "--help" {
-			o.help = true
-			continue
-		}
-		if !strings.HasPrefix(a, "--") || a == "-" {
-			if strings.HasPrefix(a, "-") && a != "-" {
-				return nil, unknownFlag(a)
-			}
-			o.paths = append(o.paths, a)
-			continue
-		}
-		name, val, hasVal := strings.Cut(a[2:], "=")
-		if flagTakesValue("--"+name) && !hasVal {
-			if i+1 >= len(args) {
-				return nil, fmt.Errorf("flag --%s needs a value", name)
-			}
-			i++
-			val = args[i]
-		}
-		boolVal := func() (bool, error) {
-			if !hasVal {
-				return true, nil
-			}
-			switch strings.ToLower(val) {
-			case "true", "1":
-				return true, nil
-			case "false", "0":
-				return false, nil
-			}
-			return false, fmt.Errorf("flag --%s expects true or false", name)
-		}
-		var err error
-		switch name {
-		case "env-arg":
-			o.envArgs = append(o.envArgs, val)
-		case "env-args-file":
-			o.envArgsFiles = append(o.envArgsFiles, val)
-		case "kit-arg":
-			o.kitArgs = append(o.kitArgs, val)
-		case "kit-args-file":
-			o.kitArgsFiles = append(o.kitArgsFiles, val)
-		case "name":
-			o.name = val
-		case "ttl":
-			o.ttl = val
-		case "on-timeout":
-			o.onTimeout = val
-		case "fail-on":
-			o.failOn = val
-		case "clone":
-			var b bool
-			b, err = boolVal()
-			o.clone = &b
-		case "skip-host-commands":
-			o.skipHost, err = boolVal()
-		case "cloud":
-			o.cloud, err = boolVal()
-		case "text":
-			o.text, err = boolVal()
-		case "json":
-			o.json, err = boolVal()
-		case "redact":
-			o.redact, err = boolVal()
-		case "live":
-			o.live, err = boolVal()
-		case "offline":
-			o.offline, err = boolVal()
-		case "version":
-			o.version = true
-		default:
-			return nil, unknownFlag("--" + name)
-		}
-		if err != nil {
-			return nil, err
-		}
+	p, bad := parseFlags(flags, args, "sbxray skills get core --full")
+	if bad != nil {
+		return nil, bad
+	}
+	o := &options{
+		paths:   p.args,
+		envArgs: p.all("--env-arg"), envArgsFiles: p.all("--env-args-file"),
+		kitArgs: p.all("--kit-arg"), kitArgsFiles: p.all("--kit-args-file"),
+		skipHost: p.on("--skip-host-commands"), cloud: p.on("--cloud"),
+		text: p.on("--text"), json: p.on("--json"), redact: p.on("--redact"),
+		live: p.on("--live"), offline: p.on("--offline"),
+		help: p.on("--help"), version: p.on("--version"),
+		failOn: "none",
+	}
+	o.name, _ = p.last("--name")
+	o.ttl, _ = p.last("--ttl")
+	o.onTimeout, _ = p.last("--on-timeout")
+	if level, ok := p.last("--fail-on"); ok {
+		o.failOn = level
+	}
+	if _, ok := p.last("--clone"); ok {
+		clone := p.on("--clone")
+		o.clone = &clone
 	}
 	switch o.failOn {
 	case "none", "warning", "error":
 	default:
 		if sbxenv.Severity(o.failOn).Rank() == 0 {
-			return nil, problem("invalid_value", "--fail-on must be none, warning, error, critical, high, medium, or low", "sbxray skills get core --full", o.failOn, failOnValues)
+			return nil, problem("invalid_value", "--fail-on must be one of "+strings.Join(failOnValues, ", "), "sbxray skills get core --full", o.failOn, failOnValues)
 		}
 	}
 	if o.text && o.json {
@@ -281,30 +128,6 @@ func parseArgs(args []string) (*options, error) {
 		return nil, errors.New("--live and --offline cannot be combined")
 	}
 	return o, nil
-}
-
-// runHelp prints the help of one command, or of sbxray itself.
-func runHelp(args []string, stdout, stderr io.Writer) int {
-	jsonMode := wantsJSON(args)
-	topic := "help"
-	for _, a := range args {
-		if !strings.HasPrefix(a, "-") {
-			topic = a
-			break
-		}
-	}
-	text, ok := map[string]string{
-		"help": usage, "skills": skillsUsage, "describe": describeUsage, "memory": memoryUsage, "disk": diskUsage,
-	}[topic]
-	if !ok {
-		var names []string
-		for _, c := range commands {
-			names = append(names, c.Name)
-		}
-		return report(stderr, jsonMode, problem("unknown_command", fmt.Sprintf("unknown command %q", topic), "sbxray help", topic, names))
-	}
-	fmt.Fprint(stdout, text)
-	return exitOK
 }
 
 func run(args []string, e env) int {
@@ -328,10 +151,10 @@ func run(args []string, e env) int {
 		if !ok {
 			detail = problem("usage", err.Error(), "sbxray skills get core --full", "", nil)
 		}
-		return report(e.stderr, wantsJSON(args), detail)
+		return report(e.stderr, wantsJSON(flags, args), detail)
 	}
 	if o.help {
-		fmt.Fprint(e.stdout, usage)
+		fmt.Fprint(e.stdout, helpText("help"))
 		return exitOK
 	}
 	if o.version {

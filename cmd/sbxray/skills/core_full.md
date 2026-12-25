@@ -1,34 +1,49 @@
 ## Full Flag Reference
 
-Paths and flags mirror `sbx env create`. Passing a directory reads `<dir>/sbxenv.yaml`. With no path, `./sbxenv.yaml` is merged over `~/.sbxenv.yaml`. Use `--` before a path if a filename matches a subcommand (`help`, `describe`, `skills`, `memory`, `disk`). The flags below are for inspecting files; `memory diagnose` and `disk diagnose` take their own (`sbxray describe memory`, `sbxray describe disk`).
+Paths and flags mirror `sbx env create`. Passing a directory reads `<dir>/sbxenv.yaml`. With no path, `./sbxenv.yaml` is merged over `~/.sbxenv.yaml`. The flags below are for inspecting files; `sbxray describe <command>` lists those of the other commands.
 
-### Output & Control Flags
+<!-- BEGIN GENERATED command-names: edit cmd/sbxray/*.go, then run `mise run generate` -->
 
-| Flag | Default | Description |
-|---|---|---|
-| `--json` | `false` | Emit `schemaVersion: "1"` JSON IR (strictly redacted) |
-| `--text` | `false` | Emit plain-text summary (default when stdout is not a TTY) |
-| `--redact` | `false` | Apply strict redaction to `--text` / TUI as well |
-| `--fail-on LEVEL` | `none` | Exit `1` when reached: `none`, `warning`, `error`, `critical`, `high`, `medium`, `low` |
-| `--live` | `false` | Also compare against existing `sbx` sandboxes (read-only) |
-| `--offline` | `false` | Never invoke `sbx` (already the default for `--json`, `--text`, or explicit paths) |
-| `--version` | `false` | Print version, IR schema version, and target `sbx` version |
-| `-h`, `--help` | `false` | Show CLI usage |
+Use `--` before a path if a filename matches a command (`help`, `describe`, `skills`, `memory`, `disk`).
 
-### `sbx env create` Compatible Flags
+<!-- END GENERATED -->
 
-| Flag | Repeatable | Description |
-|---|---|---|
-| `--env-arg NAME=VALUE` | Yes | Environment argument (highest priority) |
-| `--env-args-file FILE` | Yes | Load `NAME=VALUE` lines (later files win) |
-| `--kit-arg [KIT.]NAME=VALUE` | Yes | Override kit argument |
-| `--kit-args-file FILE` | Yes | Load kit argument lines |
-| `--name NAME` | No | Override sandbox name |
-| `--clone[=true\|false]` | No | Override `workspace.clone` |
-| `--skip-host-commands` | No | Treat lifecycle and local stdio MCP commands as skipped |
-| `--cloud` | No | Validate for `sbx --cloud` (flags unsupported fields) |
-| `--ttl DURATION` | No | Cloud expiration (with --cloud) |
-| `--on-timeout ACTION` | No | Cloud expiration action (with --cloud) |
+<!-- BEGIN GENERATED flags: edit cmd/sbxray/*.go, then run `mise run generate` -->
+
+### Output & mode flags
+
+| Flag | Description |
+|---|---|
+| `--json` | Emit schemaVersion "1" JSON IR (strictly redacted) |
+| `--text` | Emit plain text (default when not on a TTY) |
+| `--redact` | Apply strict redaction to the TUI and --text too |
+| `--fail-on LEVEL` | Exit 1 when this level is reached: none, warning, error, critical, high, medium, low (default none) |
+| `--live` | Compare with existing sbx sandboxes (read-only) |
+| `--offline` | Never run sbx (default for explicit paths, --text, and --json) |
+
+### sbx env create compatible flags
+
+| Flag | Description |
+|---|---|
+| `--env-arg NAME=VALUE` | Environment argument; wins over files (repeatable) |
+| `--env-args-file FILE` | Environment arguments as NAME=VALUE lines; later files win (repeatable) |
+| `--kit-arg [KIT.]NAME=VALUE` | Override a kit argument (repeatable) |
+| `--kit-args-file FILE` | Kit arguments as lines of a file (repeatable) |
+| `--name NAME` | Override the sandbox name |
+| `--clone[=true\|false]` | Override workspace.clone |
+| `--skip-host-commands` | Treat lifecycle and local MCP commands as skipped |
+| `--cloud` | Validate for sbx --cloud |
+| `--ttl DURATION` | Cloud expiration (with --cloud) |
+| `--on-timeout ACTION` | Cloud expiration action (with --cloud): stop, restart, delete |
+
+### General flags
+
+| Flag | Description |
+|---|---|
+| `--version` | Print version, IR schema, and target sbx version |
+| `-h, --help` | Show this help |
+
+<!-- END GENERATED -->
 
 ## Expressions & Local Kits
 

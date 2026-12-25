@@ -37,6 +37,16 @@ GOTOOLCHAIN = "local"
 description = "Run unit tests with the race detector"
 run = "go test -race ./..."
 
+[tasks.generate]
+description = "Regenerate the help goldens and the generated blocks of the READMEs and skills"
+env = { UPDATE_GENERATED = "1" }
+run = "go test -count=1 -run '^(TestGeneratedDocuments|TestHelpMatchesItsGolden)$' ./cmd/sbxray"
+
+[tasks."generate:reports"]
+description = "Accept the current memory and disk reports as goldens; review the diff"
+env = { UPDATE_GENERATED = "1" }
+run = "go test -count=1 -run '^TestReportsMatchTheirGoldens$' ./internal/render"
+
 [tasks.mutation]
 description = "Check parser test efficacy with Gremlins"
 run = "gremlins unleash ./internal/parser --workers 2 --timeout-coefficient 15 --threshold-efficacy 100 --threshold-mcover 100"

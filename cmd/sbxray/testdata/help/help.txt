@@ -1,0 +1,59 @@
+Usage: sbxray [PATH...] [flags]
+       sbxray <command> [args]
+
+Statically resolves Docker Sandboxes environment files (sbxenv*.yaml) and local
+kits (./kits/*) offline, showing effective config, provenance, boundaries,
+diagnostics, and optional read-only drift against running sandboxes.
+
+Examples:
+  sbxray                             Interactive TUI (finds files & sandboxes)
+  sbxray --json                      Structured, strictly redacted JSON output
+  sbxray base.sbxenv.yaml local.sbxenv.yaml --env-arg workspace=./app
+  sbxray . --text --fail-on=warning  CI gate (exit 1 on warnings or errors)
+  sbxray . --json --live             Include read-only live sandbox drift
+
+Commands:
+  help [command]               Show the help of sbxray or one command
+  describe [command] [--json]  Print the CLI contract as JSON
+  skills [list] [--json]       List the built-in agent guides
+  skills get <name> [--full]   Print a built-in agent guide
+  memory diagnose [flags]      Diagnose memory pressure across sandboxes
+                               (read-only)
+  disk diagnose [flags]        Diagnose how full a sandbox's own disks are
+                               (read-only)
+
+Output & mode flags:
+  --json           Emit schemaVersion "1" JSON IR (strictly redacted)
+  --text           Emit plain text (default when not on a TTY)
+  --redact         Apply strict redaction to the TUI and --text too
+  --fail-on LEVEL  Exit 1 when this level is reached: none, warning, error,
+                   critical, high, medium, low (default none)
+  --live           Compare with existing sbx sandboxes (read-only)
+  --offline        Never run sbx (default for explicit paths, --text, and
+                   --json)
+
+sbx env create compatible flags:
+  --env-arg NAME=VALUE        Environment argument; wins over files (repeatable)
+  --env-args-file FILE        Environment arguments as NAME=VALUE lines; later
+                              files win (repeatable)
+  --kit-arg [KIT.]NAME=VALUE  Override a kit argument (repeatable)
+  --kit-args-file FILE        Kit arguments as lines of a file (repeatable)
+  --name NAME                 Override the sandbox name
+  --clone[=true|false]        Override workspace.clone
+  --skip-host-commands        Treat lifecycle and local MCP commands as skipped
+  --cloud                     Validate for sbx --cloud
+  --ttl DURATION              Cloud expiration (with --cloud)
+  --on-timeout ACTION         Cloud expiration action (with --cloud): stop,
+                              restart, delete
+
+General flags:
+  --version   Print version, IR schema, and target sbx version
+  -h, --help  Show this help
+
+For coding agents:
+  Always use --json (preferred) or --text instead of the interactive TUI.
+  Run 'sbxray skills get core' (or 'sbxray skills list') to read version-matched
+  instructions directly from this binary without searching the web.
+
+Pass '--' before a path if a filename matches a command ('sbxray -- help').
+Exit codes: 0 ok, 1 --fail-on threshold reached, 2 usage or parse error.

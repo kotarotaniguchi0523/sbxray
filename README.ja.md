@@ -81,18 +81,51 @@ sbxray . --text --fail-on=warning
 sbxray . --json > plan.json
 ```
 
+<!-- BEGIN GENERATED flags: edit cmd/sbxray/*.go, then run `mise run generate` -->
+
 | フラグ | 説明 |
 |---|---|
-| `--env-arg NAME=VALUE`, `--env-args-file FILE` | 環境引数（後ろのファイル・フラグが優先） |
-| `--kit-arg [KIT.]NAME=VALUE`, `--kit-args-file FILE` | kit 引数の上書き |
-| `--name`, `--clone[=true\|false]`, `--skip-host-commands` | `sbx env create` と同じ意味 |
-| `--cloud`, `--ttl`, `--on-timeout` | `sbx --cloud` 制約で検証 |
-| `--text` / `--json` | 出力形式（TTY では既定で TUI） |
-| `--redact` | TUI・`--text` でも値を厳しく伏せる |
-| `--live` / `--offline` | 読み取り専用 `sbx` 比較の強制有効化 / 無効化 |
-| `--fail-on LEVEL` | `none` \| `warning` \| `error` \| `critical` \| `high` \| `medium` \| `low` |
+| `--json` | `schemaVersion` "1" の JSON IR を出力（値を厳しく伏せる） |
+| `--text` | テキストで出力（端末でないときの既定） |
+| `--redact` | TUI と `--text` でも値を厳しく伏せる |
+| `--fail-on LEVEL` | この基準に達したら終了コード 1: none, warning, error, critical, high, medium, low（既定は none） |
+| `--live` | 既存の sandbox と比較（読み取り専用） |
+| `--offline` | `sbx` を実行しない（パスの指定・`--text`・`--json` のときの既定） |
+| `--env-arg NAME=VALUE` | 環境引数。ファイルより優先（複数指定可） |
+| `--env-args-file FILE` | `NAME=VALUE` の行を並べた環境引数のファイル。後ろのファイルが優先（複数指定可） |
+| `--kit-arg [KIT.]NAME=VALUE` | kit 引数の上書き（複数指定可） |
+| `--kit-args-file FILE` | kit 引数の行を並べたファイル（複数指定可） |
+| `--name NAME` | sandbox の名前の上書き |
+| `--clone[=true\|false]` | `workspace.clone` の上書き |
+| `--skip-host-commands` | ライフサイクルとローカル MCP のコマンドを実行しないものとして扱う |
+| `--cloud` | `sbx --cloud` の制約で検証 |
+| `--ttl DURATION` | クラウドでの有効期限（`--cloud` と使う） |
+| `--on-timeout ACTION` | 有効期限が切れたときの動作（`--cloud` と使う）: stop, restart, delete |
+| `--version` | バージョン・IR スキーマ・対象の `sbx` を表示 |
+| `-h, --help` | ヘルプを表示 |
 
-終了コード: `0` 正常、`1` `--fail-on` 基準到達、`2` 引数誤りまたは解析失敗。
+<!-- END GENERATED -->
+
+<!-- BEGIN GENERATED exit-codes: edit cmd/sbxray/*.go, then run `mise run generate` -->
+
+終了コード: `0` 正常、`1` `--fail-on` の基準に到達、`2` 引数の誤りか解析の失敗。
+
+<!-- END GENERATED -->
+
+### コマンド
+
+<!-- BEGIN GENERATED commands: edit cmd/sbxray/*.go, then run `mise run generate` -->
+
+| コマンド | 説明 |
+|---|---|
+| `sbxray help [command]` | 全体か 1 つのコマンドのヘルプを表示 |
+| `sbxray describe [command] [--json]` | コマンドとフラグの仕様を JSON で表示 |
+| `sbxray skills [list] [--json]` | 内蔵スキルの一覧を表示 |
+| `sbxray skills get <name> [--full]` | 内蔵スキルを表示 |
+| `sbxray memory diagnose [flags]` | 複数の sandbox のメモリの逼迫を診断（読み取り専用） |
+| `sbxray disk diagnose [flags]` | sandbox 自身のディスクの逼迫を診断（読み取り専用） |
+
+<!-- END GENERATED -->
 
 ## TUI
 

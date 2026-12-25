@@ -7,6 +7,7 @@ package disk
 import (
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/kotarotaniguchi0523/sbxray/internal/memory"
@@ -257,16 +258,25 @@ func judge(f Filesystem) []Finding {
 			sev = sbxenv.SeverityHigh
 		}
 		if sev != "" {
-			out = append(out, Finding{sev, string(f.Kind) + "-space", f.Label + " の空きが少なくなっています", spaceText(a)})
+			out = append(out, Finding{sev, string(f.Kind) + "-space", subject(f.Label) + "空きが少なくなっています", spaceText(a)})
 		}
 	}
 	if a := f.Inodes; a != nil {
 		if sev := severity(a.UsedPercent); sev != "" {
-			out = append(out, Finding{sev, string(f.Kind) + "-inodes", f.Label + " の inode が少なくなっています",
+			out = append(out, Finding{sev, string(f.Kind) + "-inodes", subject(f.Label) + " inode が少なくなっています",
 				fmt.Sprintf("inode の使用率 %d%%、残り %d（全体 %d）。容量が空いていても、inode がなくなると新しいファイルを作れません。", a.UsedPercent, a.Available, a.Total)})
 		}
 	}
 	return out
+}
+
+// subject joins a label to what follows it; only a label ending in a number
+// takes a space before the particle.
+func subject(label string) string {
+	if strings.HasSuffix(label, "）") {
+		return label + "の"
+	}
+	return label + " の"
 }
 
 func severity(percent int) sbxenv.Severity {

@@ -81,18 +81,51 @@ sbxray . --text --fail-on=warning
 sbxray . --json > plan.json
 ```
 
+<!-- BEGIN GENERATED flags: edit cmd/sbxray/*.go, then run `mise run generate` -->
+
 | Flag | Description |
 |---|---|
-| `--env-arg NAME=VALUE`, `--env-args-file FILE` | Environment arguments (later files and flags win) |
-| `--kit-arg [KIT.]NAME=VALUE`, `--kit-args-file FILE` | Override kit arguments |
-| `--name`, `--clone[=true\|false]`, `--skip-host-commands` | Same as `sbx env create` |
-| `--cloud`, `--ttl`, `--on-timeout` | Validate against `sbx --cloud` constraints |
-| `--text` / `--json` | Output format (defaults to TUI on a TTY) |
-| `--redact` | Apply strict redaction to TUI and `--text` |
-| `--live` / `--offline` | Force or disable read-only `sbx` live comparison |
-| `--fail-on LEVEL` | `none` \| `warning` \| `error` \| `critical` \| `high` \| `medium` \| `low` |
+| `--json` | Emit schemaVersion "1" JSON IR (strictly redacted) |
+| `--text` | Emit plain text (default when not on a TTY) |
+| `--redact` | Apply strict redaction to the TUI and --text too |
+| `--fail-on LEVEL` | Exit 1 when this level is reached: none, warning, error, critical, high, medium, low (default none) |
+| `--live` | Compare with existing sbx sandboxes (read-only) |
+| `--offline` | Never run sbx (default for explicit paths, --text, and --json) |
+| `--env-arg NAME=VALUE` | Environment argument; wins over files (repeatable) |
+| `--env-args-file FILE` | Environment arguments as NAME=VALUE lines; later files win (repeatable) |
+| `--kit-arg [KIT.]NAME=VALUE` | Override a kit argument (repeatable) |
+| `--kit-args-file FILE` | Kit arguments as lines of a file (repeatable) |
+| `--name NAME` | Override the sandbox name |
+| `--clone[=true\|false]` | Override workspace.clone |
+| `--skip-host-commands` | Treat lifecycle and local MCP commands as skipped |
+| `--cloud` | Validate for sbx --cloud |
+| `--ttl DURATION` | Cloud expiration (with --cloud) |
+| `--on-timeout ACTION` | Cloud expiration action (with --cloud): stop, restart, delete |
+| `--version` | Print version, IR schema, and target sbx version |
+| `-h, --help` | Show this help |
 
-Exit codes: `0` OK, `1` `--fail-on` threshold reached, `2` invalid arguments or parse error.
+<!-- END GENERATED -->
+
+<!-- BEGIN GENERATED exit-codes: edit cmd/sbxray/*.go, then run `mise run generate` -->
+
+Exit codes: 0 ok, 1 --fail-on threshold reached, 2 usage or parse error.
+
+<!-- END GENERATED -->
+
+### Commands
+
+<!-- BEGIN GENERATED commands: edit cmd/sbxray/*.go, then run `mise run generate` -->
+
+| Command | Description |
+|---|---|
+| `sbxray help [command]` | Show the help of sbxray or one command |
+| `sbxray describe [command] [--json]` | Print the CLI contract as JSON |
+| `sbxray skills [list] [--json]` | List the built-in agent guides |
+| `sbxray skills get <name> [--full]` | Print a built-in agent guide |
+| `sbxray memory diagnose [flags]` | Diagnose memory pressure across sandboxes (read-only) |
+| `sbxray disk diagnose [flags]` | Diagnose how full a sandbox's own disks are (read-only) |
+
+<!-- END GENERATED -->
 
 ## Interactive TUI
 
@@ -167,7 +200,7 @@ Cleanup candidates are limited to caches that can be rebuilt or downloaded again
 
 ```sh
 sbxray describe                 # CLI contract as JSON
-sbxray skills list --json           # list built-in skills
+sbxray skills list --json      # list built-in skills
 sbxray skills get core          # core agent workflow & JSON output guide
 sbxray skills get core --full   # include full flag reference
 ```

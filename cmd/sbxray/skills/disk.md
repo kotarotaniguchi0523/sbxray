@@ -22,14 +22,29 @@ To take a snapshot without sbxray in the guest, the user can run this on the hos
 sbx exec <sandbox-name> sh -c 'export LC_ALL=C; df -PkT / /var/lib/docker; df -PiT / /var/lib/docker' > df.txt
 ```
 
+## Flags
+
+<!-- BEGIN GENERATED disk-flags: edit cmd/sbxray/*.go, then run `mise run generate` -->
+
+| Flag | Description |
+|---|---|
+| `--text` | Emit plain text (default) |
+| `--json` | Emit JSON (no paths; --snapshot can read it back) |
+| `--snapshot FILE` | Read values taken in a guest instead of measuring ('-' for stdin) |
+| `-h, --help` | Show this help |
+
+<!-- END GENERATED -->
+
 ## Output Fields
 
+- `schemaVersion` (`"1"`), `kind` (`disk-diagnosis`), `redaction` (always `strict`)
 - `status`: `ok` | `medium` | `high` | `unknown`, for the guest's root filesystem only
 - `filesystems[]`: `kind` (`guest-root`, `guest-docker`, `guest-volume`, `host-shared`), `bytes` and `inodes` (`total`, `used`, `available`, `usedPercent`), each `null` when unknown
 - `findings[]`: `severity`, `kind` (`<filesystem kind>-space`, `<filesystem kind>-inodes`, `root-ok`), `title`, `evidence`
+- `caches[]`: measured size of each known cache (`id`, `bytes`, `partial`)
 - `cleanupCandidates[]`: regenerable caches on `/` with `bytes` (`partial: true` marks a lower bound) and a manual `command`
 - `protected[]`, `checks[]`, `notes[]`: relay these with any cleanup advice
-- `source` (`guest`, `snapshot-json`, `snapshot-df`, `none`), `measuredAt` (`null` for df input)
+- `source` (`guest`, `snapshot-json`, `snapshot-df`, `none`), `measuredAt` (`null` for df input), `problem` (why nothing was read, if so)
 
 Thresholds are sbxray's own: 85% is `medium`, 95% is `high`, and less than 1 GiB available on `/` is `high`. The exit code stays 0 whatever the status.
 

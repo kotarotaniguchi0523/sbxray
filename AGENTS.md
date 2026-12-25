@@ -14,7 +14,7 @@
 
 - **CLI の出力は英語、TUI は日本語で統一する。** `help` / `describe` / `skills` / exit 2 エラー（`code`, `message`, `next_step`, `candidates`）は英語で出力し、CLI の JSON 出力は `SetEscapeHTML(false)` を使う。TUI の画面表示・エラー・解説は日本語で統一し、ターゲット固有エラーや `--live` エラーが画面切替で隠れないようにする。
 - **サブコマンドは Noun-Verb 記法（`sbxray <noun> <verb>`）を基本とする**（例: `sbxray skills list` / `sbxray skills get <name>`）。
-- **CLI の契約を変えたら同期して更新する。** フラグ・サブコマンド・終了コードを変えたら、`cmd/sbxray/describe.go`、`cmd/sbxray/skills/*.md`（`go:embed` でバイナリ内蔵・YAML Frontmatter の `description` 付き）、`README.md`（英語）、`README.ja.md`（日本語）を揃えて更新する。
+- **CLI の契約は 1 か所で宣言し、文書は生成する。** フラグ・サブコマンド・終了コードは `cmd/sbxray/contract.go`（コマンド固有のフラグは各コマンドのファイル）だけで宣言する。解析・`help`・`describe` はこの宣言を使う。README と Skills の `BEGIN GENERATED` から `END GENERATED` までは手で直さず、`mise run generate` で作り直す（コミット時のフックも作り直してステージし、CI のテストが古い内容を落とす）。手で書く説明や例は、変更に合わせて `README.md`（英語）、`README.ja.md`（日本語）、`cmd/sbxray/skills/*.md` で揃える。
 - **README と Skills は簡潔に保つ。** 利用者とエージェントに必要な情報だけに絞り、ライブラリとしての使い方・リポジトリ運用ルール・過剰な内部説明は書かない。
 
 ## 版の固定と更新
@@ -30,6 +30,8 @@
 ```sh
 mise run lint          # gofmt、go vet、declscope shrink、declscope（本体と e2e）
 mise run test          # go test -race ./...
+mise run generate      # CLI の宣言を変えたら（ヘルプの見本・README・Skills を作り直す）
+mise run generate:reports  # memory / disk のレポートの表示を変えたら（見本を更新。差分を目で確かめる）
 mise run mutation      # internal/parser を変えたら Gremlins（検出率・網羅率 100%）
 mise run e2e           # 実際の端末（PTY）での TUI テスト（画面を変えたら UPDATE_SNAPSHOTS=1）
 mise run lint:actions  # workflow を変えたら jactionlint と sisakulint

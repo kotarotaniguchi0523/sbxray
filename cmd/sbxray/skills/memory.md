@@ -19,6 +19,21 @@ sbxray memory diagnose --json --live
 sbxray memory diagnose --text --live
 ```
 
+## Flags
+
+<!-- BEGIN GENERATED memory-flags: edit cmd/sbxray/*.go, then run `mise run generate` -->
+
+| Flag | Description |
+|---|---|
+| `--text` | Emit plain text (default) |
+| `--json` | Emit JSON (strictly redacted) |
+| `--redact` | Apply strict redaction to text |
+| `--live` | Read sandboxes with 'sbx ls --json --no-input' (read-only) |
+| `--offline` | Never run sbx (default) |
+| `-h, --help` | Show this help |
+
+<!-- END GENERATED -->
+
 ## Three Things Kept Apart
 
 - **Host** (`host`): physical memory (`hw.memsize`), swap (`vm.swapusage`) and memory pressure (`kern.memorystatus_vm_pressure_level`: `normal` | `warning` | `critical`), read through sysctl on macOS only. On any other OS, or inside a sandbox, every host value is `null` / `unknown`.
@@ -27,6 +42,8 @@ sbxray memory diagnose --text --live
 
 ## Output Fields
 
+- `schemaVersion` (`"1"`), `kind` (`memory-diagnosis`), `redaction` (always `strict`)
+- `totals`: how many sandboxes are running, stopped, or not created, and the sum of the running limits
 - `findings[]`: `severity`, `kind` (`host-pressure`, `host-swap`, `limits-exceed-host`, `limit-above-host`, `limit-above-75-percent`, `limit-below-minimum`, `not-responding`, `no-pressure`), `title`, `evidence[]`, `subject`, `source`
 - `stopAdvice`, `stopCandidates[]` (running sandboxes, longest unused first, with `reasons[]` and a manual `command`), `limitReviews[]`
 - `diskCandidates[]` (stopped sandboxes) and `diskCommands[]` (`sbx df`, `sbx prune --dry-run`, `sbx template prune --dry-run`) — about disk, not memory; for a sandbox whose own `/` is filling up use `sbxray skills get disk`

@@ -1,0 +1,20 @@
+Usage: sbxray memory diagnose [flags]
+
+Diagnose memory pressure across sandboxes, read-only. Three things are kept
+apart: the host's physical memory, swap, and memory pressure (read through
+sysctl on macOS only), each sandbox's memory limit (sandboxOptions.memory in
+its environment file), and the memory used inside each sandbox, which sbx's
+listings do not report and is shown as unknown. With --live it suggests
+sandboxes to stop and, separately, stopped sandboxes to clean up for disk.
+Nothing is stopped, removed, or changed.
+
+Flags:
+  --text      Emit plain text (default)
+  --json      Emit JSON (strictly redacted)
+  --redact    Apply strict redaction to text
+  --live      Read sandboxes with 'sbx ls --json --no-input' (read-only)
+  --offline   Never run sbx (default)
+  -h, --help  Show this help
+
+The diagnosis itself never changes the exit code.
+Exit codes: 0 ok, 2 usage or parse error.

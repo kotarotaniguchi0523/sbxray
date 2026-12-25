@@ -11,6 +11,15 @@ local lint = new Mapping<String, Step> {
   ["go_vet"] = (Builtins.go_vet) {
     depends = List("gofmt")
   }
+  // Help goldens and the generated blocks of the READMEs and skills. On
+  // commit the fix rewrites and stages them; `hk check` and CI only compare.
+  ["generated"] {
+    glob = List("cmd/sbxray/**", "README.md", "README.ja.md")
+    check = "UPDATE_GENERATED= go test -count=1 -run '^(TestGeneratedDocuments|TestHelpMatchesItsGolden)$' ./cmd/sbxray"
+    fix = "mise run generate"
+    stage = List("cmd/sbxray/skills/*.md", "cmd/sbxray/testdata/help/*.txt", "README.md", "README.ja.md")
+    depends = List("gofmt")
+  }
   // GitHub Actions workflows: jactionlint (with shellcheck) and sisakulint.
   ["actions_lint"] {
     glob = List(".github/workflows/*.yml", ".github/workflows/*.yaml")
