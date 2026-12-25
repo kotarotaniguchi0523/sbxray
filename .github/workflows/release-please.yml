@@ -40,6 +40,16 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Names people outside the repository in the release pull request's notes
+      # and CHANGELOG.md. Not conditional on the "pr" output: it is empty when
+      # the notes did not change, for example after a hidden commit type.
+      - name: Credit outside contributors
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci/credit-contributors.py
 
   # On the tag, so the packslip signature names release.yml@refs/tags/vX.Y.Z
   # as every earlier release did; consumers that pin the workflow accept only
