@@ -2,6 +2,10 @@ Usage: sbxray describe [command] [--json]
 
 Print the CLI contract, or one command of it, as JSON.
 
+Examples:
+  # The CLI contract as JSON
+  sbxray describe
+
 Flags:
   --json      Emit JSON (always the case; also for errors)
   -h, --help  Show this help

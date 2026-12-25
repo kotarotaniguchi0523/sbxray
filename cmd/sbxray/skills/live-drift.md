@@ -21,14 +21,12 @@ sbxray . --json --live --fail-on=medium
 
 ## Safety Guarantees
 
-- Runs only read-only `sbx` commands with `--json --no-input`:
-  - `sbx ls --json --no-input`
-  - `sbx policy ls <name> --json --no-input`
-  - `sbx secret ls --sandbox <name> --json --no-input`
-  - `sbx mcp ls --json --no-input`
 - Secret values (`secrets[].secret`) are never deserialized or read.
 - If `sbx` is not installed or stopped, `sbxray` reports the reason in `live.problem` and still outputs the static plan.
 - Under `--json` (and `--redact`), every value `sbx` reports (names, agents, paths, ports, hosts, secret names) appears as `<redacted>` in `live.drift[].actual`, since it can carry a hidden argument; the drift `kind` and `title` still say what differs.
+- Runs only the commands below, with `--json --no-input`, and refuses any other `sbx` command:
+
+::sbx-commands
 
 ## What Is Compared vs. Skipped
 

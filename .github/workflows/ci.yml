@@ -300,7 +300,24 @@ jobs:
   betterleaks:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # read the current title
     steps:
+      # The squash commit takes the title, and release-please reads its type. Asked from the API,
+      # so that a re-run sees a corrected title. Here because this job always runs and is required.
+      - name: PR title is a Conventional Commit
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          title="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .title)"
+          types='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
+          if ! grep -qE "^($types)(\([^()]+\))?!?: .+" <<<"$title"; then
+            echo "::error::Start the PR title with a type such as 'feat: ' or 'fix: ', then re-run this job"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0

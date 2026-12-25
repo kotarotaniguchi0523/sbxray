@@ -3,6 +3,14 @@ Usage: sbxray skills [list] [--json]
 
 Print version-matched documentation and agent workflows embedded in this binary.
 
+Examples:
+  # List the built-in guides
+  sbxray skills list --json
+  # The core agent workflow and JSON output guide
+  sbxray skills get core
+  # The same, with the full flag reference
+  sbxray skills get core --full
+
 Guides:
   skills get core        Core agent workflow, exit codes, JSON IR fields, and
                          rules (--full adds flag reference, JSON schema example,

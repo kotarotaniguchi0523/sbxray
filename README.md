@@ -9,9 +9,14 @@ Inspect effective config, security boundaries, provenance, and live drift before
 
 [![CI](https://img.shields.io/github/actions/workflow/status/kotarotaniguchi0523/sbxray/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/kotarotaniguchi0523/sbxray/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/kotarotaniguchi0523/sbxray?style=flat-square)](https://github.com/kotarotaniguchi0523/sbxray/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+
+<!-- ::badges -->
+
 [![Go](https://img.shields.io/badge/Go-1.27.5-00ADD8?style=flat-square&logo=go&logoColor=white)](go.mod)
 [![Target sbx](https://img.shields.io/badge/sbx-v0.54.0-2496ED?style=flat-square&logo=docker&logoColor=white)](.github/sbx-version)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+
+<!-- ::end -->
 
 </div>
 
@@ -43,7 +48,7 @@ Inspect effective config, security boundaries, provenance, and live drift before
 <!-- ::end -->
 
 > [!NOTE]
-> Targets **`sbx` v0.54.0** ([`.github/sbx-version`](.github/sbx-version)). Items outside static analysis (remote kits, `:dev` templates, host-wide policies, unknown capabilities) are always reported under **Coverage** in `--text` / `--json`; those a file names (remote kits, `:dev` templates, unknown capabilities) are also marked `未展開` in `4 ファイル`, and the premises every run shares (host-wide policies, the built-in agent, stored secrets) are explained in the help (`?`).
+> Items outside static analysis (remote kits, `:dev` templates, host-wide policies, unknown capabilities) are always reported under **Coverage** in `--text` / `--json`; those a file names (remote kits, `:dev` templates, unknown capabilities) are also marked `未展開` in `4 ファイル`, and the premises every run shares (host-wide policies, the built-in agent, stored secrets) are explained in the help (`?`).
 
 ## Installation
 
@@ -75,19 +80,26 @@ Pre-built `tar.gz` archives for macOS and Windows (`amd64` / `arm64`) are availa
 
 Paths and flags mirror `sbx env create`. Passing a directory reads `<dir>/sbxenv.yaml`; later files override earlier ones.
 
+<!-- ::examples{command="help"} -->
+
 ```sh
-# Interactive TUI (auto-discovers ./sbxenv.yaml, ~/.sbxenv.yaml, and live sandboxes)
+# Interactive TUI (finds ./sbxenv.yaml, ~/.sbxenv.yaml, and live sandboxes)
 sbxray
 
-# Layer multiple files (rightmost wins)
+# Layer several files (the rightmost wins)
 sbxray base.sbxenv.yaml local.sbxenv.yaml --env-arg workspace=./app
 
-# CI gate: exit 1 if any warning or error is found
+# CI gate: exit 1 on any warning or error
 sbxray . --text --fail-on=warning
 
-# Strictly redacted JSON IR
+# Strictly redacted JSON
 sbxray . --json > plan.json
+
+# The same, with read-only drift against live sandboxes
+sbxray . --json --live
 ```
+
+<!-- ::end -->
 
 <!-- ::flags -->
 
@@ -171,23 +183,40 @@ Each detail pane shows official Docker Sandboxes docs, relevant OWASP references
 
 ## Live Drift & Redaction
 
-- **Read-only live comparison**: When run with no arguments in a terminal (or with `--live`), `sbxray` runs read-only `sbx` list commands (`ls`, `policy ls`, `secret ls`, `mcp ls` with `--json --no-input`) to highlight drift across agents, mounts, ports, network policies, secrets, and MCP servers. Secret values are never read.
+- **Read-only live comparison**: When run with no arguments in a terminal (or with `--live`), `sbxray` runs only the read-only `sbx` commands below, with `--json --no-input`, to highlight drift across agents, mounts, ports, network policies, secrets, and MCP servers. Secret values are never read.
 - **Strict redaction**: Secret values and embedded URL credentials are never emitted in any mode. `--json` and `--redact` also redact env values, arg values (including interpolated segments), command bodies, `op://` details, and URL paths/queries, hide host paths (the project directory, workspaces, mounts, absolute kit sources, and the name such a kit or one at `.` takes from its directory) as `<redacted>` and name each file sbxray read by its file name only (`<redacted>/sbxenv.yaml`, numbered `<redacted>#2/sbxenv.yaml` when two share a name), and show every value `sbx` reports (names, agents, paths, ports, hosts, secret names) as `<redacted>`, since it can carry a hidden argument; each drift is still listed by kind. Control and BiDi characters are escaped before terminal output.
+
+`sbxray` refuses to run any `sbx` command outside this list:
+
+<!-- ::sbx-commands -->
+
+| Command | Description |
+|---|---|
+| `sbx ls` | Sandboxes with their agent, mounts, ports, and status |
+| `sbx policy ls` | Network rules of a sandbox |
+| `sbx secret ls` | Names of the registered secrets, never their values |
+| `sbx mcp ls` | Registered MCP servers |
+
+<!-- ::end -->
 
 ## Memory Diagnosis
 
 `sbxray memory diagnose` checks, read-only, whether several sandboxes are running the host short of memory, and suggests sandboxes to stop and limits to review. It never stops, removes, or reconfigures a sandbox.
 
+<!-- ::examples{command="memory"} -->
+
 ```sh
-# Environment files in the working directory and the host only (no sbx call)
+# Environment files here and the host only (sbx is not run)
 sbxray memory diagnose
 
-# Also read existing sandboxes (runs only sbx ls --json --no-input)
+# Also read existing sandboxes (runs only sbx ls)
 sbxray memory diagnose --live
 
 # Strictly redacted JSON
 sbxray memory diagnose --json --live
 ```
+
+<!-- ::end -->
 
 Three things are reported apart:
 
@@ -201,14 +230,19 @@ With `--live`, running sandboxes are listed as stop candidates, longest unused f
 
 `sbxray disk diagnose` checks, read-only, whether a sandbox's own root disk is filling up. A sandbox's `/` has a [fixed size (20 GB by default)](https://docs.docker.com/ai/sandboxes/troubleshooting/#sandbox-runs-out-of-disk-space), so it can run out while the host still has plenty of space.
 
+<!-- ::examples{command="disk"} -->
+
 ```sh
 # Inside the sandbox: measure it
 sbxray disk diagnose
 
-# On the host: take a snapshot yourself (sbx exec starts a stopped sandbox), then read it
-sbx exec <sandbox-name> sh -c 'export LC_ALL=C; df -PkT / /var/lib/docker; df -PiT / /var/lib/docker' > df.txt
+# On the host: snapshot it (sbx exec starts a stopped sandbox), then read that
+sbx exec <sandbox-name> sh -c 'export LC_ALL=C
+  df -PkT / /var/lib/docker; df -PiT / /var/lib/docker' > df.txt
 sbxray disk diagnose --snapshot df.txt
 ```
+
+<!-- ::end -->
 
 It shows size, free space, usage, and inodes for the guest's disks, and lists disks shared from the host apart without judging them. 85% used is medium and 95% is high; less than 1 GiB free on `/` is also high (sbxray's own thresholds). Values that were not read are shown as unknown.
 
@@ -218,23 +252,42 @@ Cleanup candidates are limited to caches that can be rebuilt or downloaded again
 
 `sbxray` embeds version-matched documentation and workflows directly in the binary (no web search needed):
 
+<!-- ::examples{command="describe,skills"} -->
+
 ```sh
-sbxray describe                 # CLI contract as JSON
-sbxray skills list --json      # list built-in skills
-sbxray skills get core          # core agent workflow & JSON output guide
-sbxray skills get core --full   # include full flag reference
+# The CLI contract as JSON
+sbxray describe
+
+# List the built-in guides
+sbxray skills list --json
+
+# The core agent workflow and JSON output guide
+sbxray skills get core
+
+# The same, with the full flag reference
+sbxray skills get core --full
 ```
+
+<!-- ::end -->
 
 A lightweight discovery stub is also included at [`skills/sbxray/SKILL.md`](skills/sbxray/SKILL.md).
 
 ## Development
 
 ```sh
-mise install        # install pinned tools
-mise run lint       # gofmt, go vet, declscope
-mise run test       # go test -race ./...
-mise run e2e        # PTY TUI tests
+mise install
 ```
+
+<!-- ::tasks{only="lint,test,generate,e2e"} -->
+
+| Task | Description |
+|---|---|
+| `mise run lint` | gofmt, go vet, declscope, and the repository rules (`internal/rules`) |
+| `mise run test` | Run unit tests with the race detector |
+| `mise run generate` | Redraw the components in the documents (tables, examples, TUI images) and the help goldens from the code |
+| `mise run e2e` | Drive the built binary in a real PTY (Microsoft tui-test); UPDATE_SNAPSHOTS=1 rewrites baselines |
+
+<!-- ::end -->
 
 See [`DESIGN.md`](DESIGN.md) for architecture details and [`AGENTS.md`](AGENTS.md) for contributor/agent rules.
 

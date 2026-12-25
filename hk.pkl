@@ -11,14 +11,19 @@ local lint = new Mapping<String, Step> {
   ["go_vet"] = (Builtins.go_vet) {
     depends = List("gofmt")
   }
-  // The components in the READMEs (tables, TUI images) and the help
-  // goldens. On commit the fix redraws and stages them; `hk check` and CI only compare.
+  // The components in the documents (tables, examples, TUI images) and the
+  // help goldens. On commit the fix redraws and stages them; `hk check` and CI only compare.
   ["generated"] {
-    glob = List("**/*.go", "go.mod", "cmd/sbxray/skills/*.md", "docs/images/*.svg", "README.md", "README.ja.md")
-    check = "UPDATE_GENERATED= go test -count=1 -run '^(TestReadmesShowWhatTheCodeDraws|TestHelpMatchesItsGolden)$' ./cmd/sbxray"
+    glob = List("**/*.go", "go.mod", "cmd/sbxray/skills/*.md", "docs/images/*.svg", "README.md", "README.ja.md", "AGENTS.md", "DESIGN.md", "mise.toml")
+    check = "UPDATE_GENERATED= go test -count=1 -run '^(TestDocumentsShowWhatTheCodeDraws|TestHelpMatchesItsGolden)$' ./cmd/sbxray"
     fix = "mise run generate"
-    stage = List("docs/images/*.svg", "cmd/sbxray/testdata/help/*.txt", "README.md", "README.ja.md")
+    stage = List("docs/images/*.svg", "cmd/sbxray/testdata/help/*.txt", "README.md", "README.ja.md", "AGENTS.md", "DESIGN.md")
     depends = List("gofmt")
+  }
+  // Rules no component can keep by itself: what the code may call, and copies in documents.
+  ["rules"] {
+    check = "go test -count=1 ./internal/rules"
+    depends = List("gofmt", "generated")
   }
   // GitHub Actions workflows: jactionlint (with shellcheck) and sisakulint.
   ["actions_lint"] {
@@ -59,6 +64,14 @@ hooks {
     steps {
       ...lint
       ["go_test"] = unitTests
+    }
+  }
+  // release-please reads the type; the PR title is checked in CI.
+  ["commit-msg"] {
+    steps {
+      ["conventional_commit"] {
+        check = "hk util check-conventional-commit {{commit_msg_file}}"
+      }
     }
   }
   ["pre-push"] {

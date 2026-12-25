@@ -33,48 +33,59 @@ experimental = true
 # Use exactly the pinned Go above; never auto-download another toolchain.
 GOTOOLCHAIN = "local"
 
+# The tables of tasks in AGENTS.md and the READMEs are drawn from here; `# ja:` is the text of the
+# Japanese documents.
 [tasks.test]
+# ja: 単体テスト（競合の検出つき）
 description = "Run unit tests with the race detector"
 run = "go test -race ./..."
 
 [tasks.generate]
-description = "Redraw the components in the READMEs (tables, TUI images) and the help goldens from the code"
-env = { UPDATE_GENERATED = "1" }
-run = "go test -count=1 -run '^(TestReadmesShowWhatTheCodeDraws|TestHelpMatchesItsGolden)$' ./cmd/sbxray"
+# ja: CLI の宣言・例・TUI・タスクを変えたら。文書の表、画像、ヘルプの見本を描き直す（コミット時のフックと CI も実行する）
+description = "Redraw the components in the documents (tables, examples, TUI images) and the help goldens from the code"
+run = "tools/ci/generate.sh"
 
 [tasks."generate:reports"]
+# ja: memory / disk のレポートの表示を変えたら。見本を更新するので、差分を目で確かめる
 description = "Accept the current memory and disk reports as goldens; review the diff"
 env = { UPDATE_GENERATED = "1" }
 run = "go test -count=1 -run '^TestReportsMatchTheirGoldens$' ./internal/render"
 
 [tasks.mutation]
+# ja: internal/parser を変えたら。Gremlins で検出率・網羅率 100% を確かめる
 description = "Check parser test efficacy with Gremlins"
 run = "gremlins unleash ./internal/parser --workers 2 --timeout-coefficient 15 --threshold-efficacy 100 --threshold-mcover 100"
 
 [tasks.build]
+# ja: いまの環境向けの静的ビルド
 description = "Static build for the current platform"
 run = "CGO_ENABLED=0 go build -trimpath -o dist/sbxray ./cmd/sbxray"
 
 [tasks.e2e]
+# ja: 画面を変えたら。実際の端末（PTY）で TUI を動かす（`UPDATE_SNAPSHOTS=1` で見本を更新）
 description = "Drive the built binary in a real PTY (Microsoft tui-test); UPDATE_SNAPSHOTS=1 rewrites baselines"
 dir = "e2e/tui"
 run = "go test -count=1 ./..."
 
 [tasks.lint]
-description = "Check gofmt, go vet, declscope shrink and declscope in both Go modules"
+# ja: gofmt、go vet、declscope、リポジトリのルール（`internal/rules`）
+description = "gofmt, go vet, declscope, and the repository rules (`internal/rules`)"
 run = [
   'files="$(gofmt -s -l .)" && { test -z "$files" || { echo "$files"; exit 1; }; }',
   "go vet ./...",
   "declscope shrink ./...",
   "declscope ./...",
+  "go test -count=1 ./internal/rules",
   "cd e2e/tui && go vet ./... && declscope shrink ./... && declscope ./...",
 ]
 
 [tasks."lint:actions"]
+# ja: workflow を変えたら。jactionlint と sisakulint
 description = "Lint GitHub Actions workflows with jactionlint (with shellcheck) and sisakulint"
 run = ["jactionlint", "sisakulint"]
 
 [tasks.audit]
+# ja: 依存の監査（govulncheck、SBOM、uzomuzo）
 description = "Supply-chain audit: govulncheck, SBOM, uzomuzo"
 run = [
   "govulncheck ./...",
@@ -83,5 +94,6 @@ run = [
 ]
 
 [tasks.snapshot]
+# ja: 公開せずにリリース用のアーカイブを作る（GoReleaser）
 description = "Build release archives locally without publishing (GoReleaser)"
 run = "goreleaser release --snapshot --clean"

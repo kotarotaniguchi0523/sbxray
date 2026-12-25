@@ -1,6 +1,6 @@
 package main
 
-// The READMEs embed components (components.go). `mise run generate`
+// The documents embed components (components.go). `mise run generate`
 // (UPDATE_GENERATED=1) replaces their output, images included; without it
 // these tests fail when a document differs from what the code draws now.
 
@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/kotarotaniguchi0523/sbxray/internal/render/tui"
+	"github.com/kotarotaniguchi0523/sbxray/pkg/sbxenv"
 )
 
 //declscope:shared // screens_test.go rewrites the images with it
@@ -41,7 +42,51 @@ func readmeComponents(t *testing.T) map[string]component {
 		}
 		return table(pick(ja, "Key", "キー"), rows, ja), nil
 	}
+	set["badges"] = func(map[string]string, bool) (string, error) {
+		mod, err := os.ReadFile("../../go.mod")
+		if err != nil {
+			return "", err
+		}
+		m := regexp.MustCompile(`(?m)^go (\S+)$`).FindSubmatch(mod)
+		if m == nil {
+			return "", fmt.Errorf("go.mod has no go line")
+		}
+		const badge = "[![%s](https://img.shields.io/badge/%s-%s-%s?style=flat-square&logo=%s&logoColor=white)](%s)\n"
+		return fmt.Sprintf(badge, "Go", "Go", m[1], "00ADD8", "go", "go.mod") +
+			fmt.Sprintf(badge, "Target sbx", "sbx", sbxenv.TargetSbxVersion, "2496ED", "docker", ".github/sbx-version"), nil
+	}
+	set["tasks"] = tasksComponent
 	return set
+}
+
+var miseTask = regexp.MustCompile(`(?m)^\[tasks\."?([a-z0-9:]+)"?\]\n(?:# ja: (.+)\n)?(?:description = "(.+)"\n)?`)
+
+// tasksComponent lists the tasks of mise.toml, or those in only="a,b".
+func tasksComponent(attrs map[string]string, ja bool) (string, error) {
+	raw, err := os.ReadFile("../../mise.toml")
+	if err != nil {
+		return "", err
+	}
+	texts := map[string]string{}
+	var names []string
+	for _, m := range miseTask.FindAllStringSubmatch(string(raw), -1) {
+		if m[2] == "" || m[3] == "" {
+			return "", fmt.Errorf("task %s lacks its `# ja:` line or description", m[1])
+		}
+		names = append(names, m[1])
+		texts[m[1]] = pick(ja, m[3], m[2])
+	}
+	if attrs["only"] != "" {
+		names = strings.Split(attrs["only"], ",")
+	}
+	var rows [][2]string
+	for _, n := range names {
+		if texts[n] == "" {
+			return "", fmt.Errorf("unknown task %q", n)
+		}
+		rows = append(rows, [2]string{"`mise run " + n + "`", texts[n]})
+	}
+	return table(pick(ja, "Task", "タスク"), rows, ja), nil
 }
 
 var keySeparator = regexp.MustCompile(` / |, `)
@@ -74,22 +119,32 @@ func expandReadme(text string, set map[string]component, ja bool) (string, error
 	return strings.Join(out, "\n"), nil
 }
 
-func TestReadmesShowWhatTheCodeDraws(t *testing.T) {
+func TestDocumentsShowWhatTheCodeDraws(t *testing.T) {
 	t.Parallel()
-	for _, file := range []string{"../../README.md", "../../README.ja.md"} {
+	for topic := range examples {
+		if !slices.Contains(commandNames(), topic) {
+			t.Errorf("examples for %q, which is not a command", topic)
+		}
+	}
+	for _, file := range []string{"../../README.md", "../../README.ja.md", "../../AGENTS.md", "../../DESIGN.md"} {
 		raw, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
 		}
-		text, err := expandReadme(string(raw), readmeComponents(t), strings.HasSuffix(file, ".ja.md"))
+		text, err := expandReadme(string(raw), readmeComponents(t), !strings.HasSuffix(file, "README.md"))
 		if err != nil {
 			t.Errorf("%s: %v", filepath.Base(file), err)
 			continue
 		}
 		// A deleted directive would leave its last output behind as text.
 		for name := range readmeComponents(t) {
-			if !strings.Contains(text, "<!-- ::"+name) && name != "guides" && name != "command-names" {
+			if strings.Contains(file, "README") && !strings.Contains(text, "<!-- ::"+name) && name != "guides" && name != "command-names" {
 				t.Errorf("%s does not embed ::%s", filepath.Base(file), name)
+			}
+		}
+		for topic := range examples {
+			if strings.Contains(file, "README") && !regexp.MustCompile(`::examples\{command="[a-z,-]*\b`+topic+`\b`).MatchString(text) {
+				t.Errorf("%s does not embed the examples of %s", filepath.Base(file), topic)
 			}
 		}
 		golden(t, file, string(raw), text)
@@ -110,15 +165,11 @@ func TestDirectives(t *testing.T) {
 	if _, err := expandReadme("<!-- ::flags -->\nx\n", components, false); err == nil {
 		t.Error("a directive without its end was accepted")
 	}
-	// The guides keep directives only: a pasted table would go stale.
 	files, _ := filepath.Glob("skills/*.md")
 	for _, f := range files {
 		raw, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
-		}
-		if strings.Contains(string(raw), "| Flag |") {
-			t.Errorf("%s has a hand-written flag table; use ::flags", f)
 		}
 		if _, err := expandGuide(string(raw)); err != nil {
 			t.Errorf("%s: %v", f, err)

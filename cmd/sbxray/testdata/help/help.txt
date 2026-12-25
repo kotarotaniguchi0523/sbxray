@@ -6,11 +6,16 @@ kits (./kits/*) offline, showing effective config, provenance, boundaries,
 diagnostics, and optional read-only drift against running sandboxes.
 
 Examples:
-  sbxray                             Interactive TUI (finds files & sandboxes)
-  sbxray --json                      Structured, strictly redacted JSON output
+  # Interactive TUI (finds ./sbxenv.yaml, ~/.sbxenv.yaml, and live sandboxes)
+  sbxray
+  # Layer several files (the rightmost wins)
   sbxray base.sbxenv.yaml local.sbxenv.yaml --env-arg workspace=./app
-  sbxray . --text --fail-on=warning  CI gate (exit 1 on warnings or errors)
-  sbxray . --json --live             Include read-only live sandbox drift
+  # CI gate: exit 1 on any warning or error
+  sbxray . --text --fail-on=warning
+  # Strictly redacted JSON
+  sbxray . --json > plan.json
+  # The same, with read-only drift against live sandboxes
+  sbxray . --json --live
 
 Commands:
   help [command]               Show the help of sbxray or one command

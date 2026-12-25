@@ -36,9 +36,12 @@ type ExecRunner struct {
 	Timeout time.Duration
 }
 
-// Run executes `sbx ARGS... --no-input`. --no-input makes sbx fail instead
+// Run executes `sbx ARGS... --no-input`, for the commands in Commands only. --no-input makes sbx fail instead
 // of prompting, so a listing can never wait for an answer.
 func (r ExecRunner) Run(ctx context.Context, args ...string) ([]byte, error) {
+	if !commandAllowed(args) {
+		return nil, fmt.Errorf("refused to run sbx %s: not in the read-only allowlist", strings.Join(args, " "))
+	}
 	bin, err := exec.LookPath("sbx")
 	if err != nil {
 		return nil, ErrNoSbx
