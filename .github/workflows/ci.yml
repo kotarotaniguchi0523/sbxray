@@ -216,7 +216,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       RUN_CHECK: ${{ needs.changes.result != 'success' || needs.changes.outputs.nix != 'false' }}
-    # Go 1.27.4 builds from source until nixpkgs ships it (nix/package.nix).
+    # Go 1.27.5 builds from source until nixpkgs ships it (nix/package.nix).
     timeout-minutes: 45
     cache-mode: none # uses no cache
     steps:
