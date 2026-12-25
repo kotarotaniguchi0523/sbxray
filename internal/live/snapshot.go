@@ -150,6 +150,9 @@ func (s Snapshot) Reason(mode sbxenv.Redaction, show Paths) string {
 	return s.Problem + " " + show(s.Detail)
 }
 
+// listSandboxes runs `sbx ls --json` alone.
+//
+//declscope:shared // discover.go lists sandboxes alone when DiscoverRequest.ListOnly is set
 func listSandboxes(ctx context.Context, r Runner) Snapshot {
 	var s Snapshot
 	if r == nil {

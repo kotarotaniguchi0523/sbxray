@@ -667,8 +667,8 @@ func TestHelpAndSkillsSubcommands(t *testing.T) {
 	}{
 		{"help command", []string{"help"}, []string{"Usage: sbxray", "For coding agents:", "sbxray skills get core"}, 0},
 		{"help skills", []string{"help", "skills"}, []string{"sbxray skills get <name>", "--full"}, 0},
-		{"skills default lists", []string{"skills"}, []string{"core", "ci", "live-drift"}, 0},
-		{"skills list", []string{"skills", "list"}, []string{"core", "ci", "live-drift"}, 0},
+		{"skills default lists", []string{"skills"}, []string{"core", "ci", "live-drift", "memory", "disk"}, 0},
+		{"skills list", []string{"skills", "list"}, []string{"core", "ci", "live-drift", "memory", "disk"}, 0},
 		{"skills get core", []string{"skills", "get", "core"}, []string{"Rules for Agents", "--json"}, 0},
 		{"skills get core full", []string{"skills", "get", "core", "--full"}, []string{"Rules for Agents", "Full Flag Reference", "Troubleshooting Common Exit 2 Errors", "--fail-on"}, 0},
 		{"skills get ci", []string{"skills", "get", "ci"}, []string{"CI & Pull Request Gating", "--fail-on"}, 0},
@@ -731,13 +731,13 @@ func TestDiscovery(t *testing.T) {
 	if doc["name"] != "sbxray" || s.run(t, "describe", "--json") != schema {
 		t.Fatal("inconsistent describe contract")
 	}
-	for _, cmd := range []string{"skills", "help", "describe"} {
+	for _, cmd := range []string{"skills", "help", "describe", "memory", "disk"} {
 		r := s.run(t, "describe", cmd)
 		topic := r.json(t)
 		if r.code != 0 || topic["name"] != cmd || topic["usage"] == nil {
 			t.Fatal(r)
 		}
-		if cmd == "skills" && len(topic["subcommands"].([]any)) != 2 {
+		if cmd == "skills" && len(topic["subcommands"].([]any)) != 2 || (cmd == "memory" || cmd == "disk") && len(topic["subcommands"].([]any)) != 1 {
 			t.Fatal(topic)
 		}
 	}
@@ -750,7 +750,7 @@ func TestDiscovery(t *testing.T) {
 		t.Fatal(list)
 	}
 	skills := list.json(t)["skills"].([]any)
-	if len(skills) != 3 {
+	if len(skills) != 5 {
 		t.Fatal(skills)
 	}
 	for _, v := range skills {
@@ -855,5 +855,309 @@ func TestLiveErrorShortensHome(t *testing.T) {
 	// Assert: regression; the home directory appeared in full.
 	if strings.Contains(r.stdout, s.home) || !strings.Contains(r.stdout, "~/.sbx/daemon.sock") {
 		t.Errorf("stdout:\n%s", r.stdout)
+	}
+}
+
+const memoryEnv = "schemaVersion: \"1\"\nname: web-app\nagent: claude\nsandboxOptions:\n  memory: 8g\n"
+
+func TestMemoryDiagnoseStaysOfflineByDefault(t *testing.T) {
+	t.Parallel()
+	for _, args := range [][]string{{"memory", "diagnose"}, {"memory", "diagnose", "--json"}} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			t.Parallel()
+			// Arrange
+			s := newSandbox(t)
+			s.write(t, "sbxenv.yaml", memoryEnv)
+			path, log := s.fakeSbx(t)
+
+			// Act
+			r := s.runPath(t, path, args...)
+
+			// Assert
+			if r.code != 0 {
+				t.Fatalf("exit %d: %s", r.code, r.stderr)
+			}
+			if _, err := os.Stat(log); err == nil {
+				b, _ := os.ReadFile(log)
+				t.Errorf("sbx ran without --live: %s", b)
+			}
+			if !strings.Contains(r.stdout, "8g") || !strings.Contains(r.stdout, "--live") {
+				t.Errorf("the declared limit and how to read sandboxes are missing:\n%s", r.stdout)
+			}
+		})
+	}
+}
+
+func TestMemoryDiagnoseLiveRunsOnlySbxLs(t *testing.T) {
+	t.Parallel()
+	// Arrange
+	s := newSandbox(t)
+	s.write(t, "sbxenv.yaml", memoryEnv)
+	path, log := s.fakeSbx(t)
+
+	// Act
+	r := s.runPath(t, path, "memory", "diagnose", "--live")
+
+	// Assert
+	if r.code != 0 {
+		t.Fatalf("exit %d: %s", r.code, r.stderr)
+	}
+	for _, want := range []string{"== ホスト（", "web-app  稼働中", "上限: 8.0 GiB（宣言 8g）", "ゲスト内の使用量: 不明", "手動で止めるなら: sbx stop web-app", "== ディスク整理の候補（メモリとは別の話です） ==", "sbx prune --dry-run"} {
+		if !strings.Contains(r.stdout, want) {
+			t.Errorf("missing %q:\n%s", want, r.stdout)
+		}
+	}
+	if calls, _ := os.ReadFile(log); strings.TrimSpace(string(calls)) != "ls --json --no-input" {
+		t.Errorf("only sbx ls may run, got:\n%s", calls)
+	}
+	if strings.Contains(r.stdout, s.home) {
+		t.Errorf("a host path leaked:\n%s", r.stdout)
+	}
+}
+
+func TestMemoryDiagnoseJSONKeepsGuestHostAndLimitApart(t *testing.T) {
+	t.Parallel()
+	// Arrange
+	s := newSandbox(t)
+	s.write(t, "sbxenv.yaml", memoryEnv)
+	path, _ := s.fakeSbx(t, `"name":"web-app"`, `"name":"other-box"`)
+
+	// Act
+	r := s.runPath(t, path, "memory", "diagnose", "--json", "--live")
+
+	// Assert
+	if r.code != 0 {
+		t.Fatalf("exit %d: %s", r.code, r.stderr)
+	}
+	doc := r.json(t)
+	if doc["kind"] != "memory-diagnosis" || doc["redaction"] != "strict" || doc["host"] == nil {
+		t.Fatalf("doc = %v", doc)
+	}
+	rows := doc["sandboxes"].([]any)
+	if len(rows) != 2 {
+		t.Fatalf("rows = %v", rows)
+	}
+	for _, v := range rows {
+		row := v.(map[string]any)
+		if _, ok := row["guestUsageBytes"]; !ok || row["guestUsageBytes"] != nil {
+			t.Errorf("guest usage must be present and null: %v", row)
+		}
+		if row["declared"] == false && (row["name"] != "<redacted>-1" || row["limit"].(map[string]any)["source"] != "unknown") {
+			t.Errorf("a sandbox no file declares: %v", row)
+		}
+	}
+	for _, c := range doc["stopCandidates"].([]any) {
+		if cmd, ok := c.(map[string]any)["command"]; ok {
+			t.Errorf("a hidden name must get no command: %v", cmd)
+		}
+	}
+	if strings.Contains(r.stdout, "other-box") || strings.Contains(r.stdout, s.home) || strings.Contains(r.stdout, `\u003c`) {
+		t.Errorf("strict JSON leaked a value or escaped <:\n%s", r.stdout)
+	}
+}
+
+func TestMemoryDiagnoseReportsAMissingSbx(t *testing.T) {
+	t.Parallel()
+	// Arrange
+	s := newSandbox(t)
+	s.write(t, "sbxenv.yaml", memoryEnv)
+
+	// Act
+	r := s.runPath(t, "/nonexistent", "memory", "diagnose", "--live")
+
+	// Assert
+	if r.code != 0 || !strings.Contains(r.stdout, "sbx コマンドが見つからない") || !strings.Contains(r.stdout, "止める候補は出していません") {
+		t.Fatalf("exit %d:\n%s%s", r.code, r.stdout, r.stderr)
+	}
+}
+
+func TestMemoryUsageErrorsExitTwo(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	for _, args := range [][]string{
+		{"memory", "bogus"}, {"memory", "diagnose", "--text", "--json"}, {"memory", "diagnose", "--live", "--offline"},
+		{"memory", "diagnose", "."}, {"memory", "diagnose", "--fail-on=warning"}, {"memory", "diagnose", "--live=maybe"},
+	} {
+		if r := s.run(t, args...); r.code != 2 || !strings.Contains(r.stderr, "sbxray help memory") {
+			t.Errorf("%v: exit %d, stderr %q", args, r.code, r.stderr)
+		}
+	}
+	for _, args := range [][]string{{"memory"}, {"help", "memory"}, {"memory", "diagnose", "--help"}} {
+		if r := s.run(t, args...); r.code != 0 || !strings.Contains(r.stdout, "Usage: sbxray memory diagnose") {
+			t.Errorf("%v: exit %d, stdout %q", args, r.code, r.stdout)
+		}
+	}
+}
+
+const fullGuestDf = `Filesystem Type 1024-blocks Used Available Capacity Mounted on
+overlay overlay 20971520 20520960 450560 98% /
+host virtiofs 971350180 566480384 404869796 59% /work/secret-project
+`
+
+func TestDiskDiagnoseOutsideASandboxIsUnknown(t *testing.T) {
+	t.Parallel()
+	// Arrange: the test's environment has no SANDBOX_NAME.
+	s := newSandbox(t)
+	path, log := s.fakeSbx(t)
+
+	// Act
+	r := s.runPath(t, path, "disk", "diagnose")
+	doc := s.runPath(t, path, "disk", "diagnose", "--json").json(t)
+
+	// Assert
+	if r.code != 0 || !strings.Contains(r.stdout, "判断できません") || !strings.Contains(r.stdout, "--snapshot") || !strings.Contains(r.stdout, "容量・空き・使用率: 不明") {
+		t.Errorf("exit %d:\n%s%s", r.code, r.stdout, r.stderr)
+	}
+	root := doc["filesystems"].([]any)[0].(map[string]any)
+	if v, ok := root["bytes"]; !ok || v != nil || doc["status"] != "unknown" || doc["kind"] != "disk-diagnosis" {
+		t.Errorf("doc = %v", doc)
+	}
+	if _, err := os.Stat(log); err == nil {
+		t.Error("disk diagnose ran sbx")
+	}
+}
+
+func TestDiskDiagnoseSnapshot(t *testing.T) {
+	t.Parallel()
+	// Arrange
+	s := newSandbox(t)
+	s.write(t, "df.txt", fullGuestDf)
+
+	// Act
+	r := s.run(t, "disk", "diagnose", "--snapshot", "df.txt")
+	j := s.run(t, "disk", "diagnose", "--json", "--snapshot=df.txt")
+	s.write(t, "again.json", j.stdout)
+	again := s.run(t, "disk", "diagnose", "--snapshot", "again.json")
+
+	// Assert
+	for _, got := range []result{r, again} {
+		if got.code != 0 {
+			t.Fatalf("exit %d: %s", got.code, got.stderr)
+		}
+		for _, want := range []string{"空き 440 MiB・使用率 98%", "HIGH", "inode: 不明", "ホストと共有しているディスク 1", "消してはいけないもの"} {
+			if !strings.Contains(got.stdout, want) {
+				t.Errorf("missing %q:\n%s", want, got.stdout)
+			}
+		}
+	}
+	if j.code != 0 || j.json(t)["status"] != "high" {
+		t.Errorf("exit %d: %s", j.code, j.stdout)
+	}
+	if strings.Contains(r.stdout+j.stdout, "secret-project") {
+		t.Error("a path from the snapshot leaked")
+	}
+}
+
+func TestDiskUsageErrorsExitTwo(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	s.write(t, "secret-dir/bad.txt", "nothing")
+	s.write(t, "secret-dir/big.txt", strings.Repeat("x", 1<<20+1))
+	for _, args := range [][]string{
+		{"bogus"}, {"diagnose", "--text", "--json"}, {"diagnose", "."}, {"diagnose", "--live"}, {"diagnose", "--json=maybe"},
+		{"diagnose", "--snapshot"}, {"diagnose", "--snapshot="}, {"diagnose", "--snapshot", "secret-dir"},
+		{"diagnose", "--snapshot", "secret-dir/none.txt"}, {"diagnose", "--snapshot", "secret-dir/bad.txt"}, {"diagnose", "--json", "--snapshot", "secret-dir/big.txt"},
+	} {
+		r := s.run(t, append([]string{"disk"}, args...)...)
+		if r.code != 2 || r.stdout != "" || !strings.Contains(r.stderr, "sbxray help disk") || strings.Contains(r.stderr, "secret-dir") {
+			t.Errorf("%v: exit %d, stdout %q, stderr %q", args, r.code, r.stdout, r.stderr)
+		}
+	}
+	for _, args := range [][]string{{"disk"}, {"help", "disk"}, {"disk", "diagnose", "--help"}} {
+		if r := s.run(t, args...); r.code != 0 || !strings.Contains(r.stdout, "Usage: sbxray disk diagnose") {
+			t.Errorf("%v: exit %d, stdout %q", args, r.code, r.stdout)
+		}
+	}
+}
+
+// The help text, the describe contract, the skill list, and what the binary
+// accepts must name the same commands and flags.
+func TestHelpDescribeAndBehaviorAgree(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	root := s.run(t, "help").stdout
+	doc := s.run(t, "describe").json(t)
+	full := s.run(t, "skills", "get", "core", "--full").stdout
+	if strings.Contains(full, "\n::") {
+		t.Error("the full guide shows a directive")
+	}
+	for _, v := range doc["flags"].([]any) {
+		if name := v.(map[string]any)["name"].(string); !strings.Contains(root, name) || !strings.Contains(full, name) {
+			t.Errorf("%s is missing from help or the full guide", name)
+		}
+	}
+	for _, v := range doc["commands"].([]any) {
+		cmd := v.(map[string]any)
+		name := cmd["name"].(string)
+		help := s.run(t, "help", name)
+		if help.code != 0 || !strings.Contains(root, "\n  "+name) || !strings.Contains(full, "`"+name+"`") {
+			t.Errorf("%s: not in every guide, or has no help (exit %d)", name, help.code)
+		}
+		subs, _ := cmd["subcommands"].([]any)
+		for _, v := range subs {
+			sub := v.(map[string]any)
+			flags, _ := sub["flags"].([]any)
+			for _, v := range flags {
+				flag := v.(map[string]any)
+				option := flag["name"].(string)
+				if !strings.Contains(help.stdout, option) {
+					t.Errorf("help %s lacks %s", name, option)
+				}
+				args := []string{name, sub["name"].(string), option}
+				if flag["type"] == "string" {
+					args = append(args, "no-such-file")
+				}
+				if r := s.run(t, args...); strings.Contains(r.stderr, "unknown flag") {
+					t.Errorf("%v: %s", args, r.stderr)
+				}
+			}
+		}
+	}
+	for _, v := range s.run(t, "skills", "list", "--json").json(t)["skills"].([]any) {
+		if name := v.(map[string]any)["name"].(string); !strings.Contains(s.run(t, "help", "skills").stdout, "skills get "+name) {
+			t.Errorf("help skills lacks %s", name)
+		}
+	}
+	if r := s.run(t, "help", "dsik"); r.code != 2 || !strings.Contains(r.stderr, "disk") {
+		t.Errorf("an unknown topic: exit %d, stderr %q", r.code, r.stderr)
+	}
+}
+
+// The fields of the JSON documents are explained by hand, so they are
+// compared with what the binary emits.
+func TestJSONFieldsAreDocumented(t *testing.T) {
+	t.Parallel()
+	s := newSandbox(t)
+	s.write(t, "sbxenv.yaml", memoryEnv)
+	path, _ := s.fakeSbx(t)
+	keys := func(doc map[string]any) []string {
+		var out []string
+		for k := range doc {
+			out = append(out, k)
+		}
+		slices.Sort(out)
+		return out
+	}
+
+	plan := keys(s.runPath(t, path, "--json", "--live").json(t))
+	declared := keys(s.run(t, "describe").json(t)["jsonOutputFields"].(map[string]any))
+	if !slices.Equal(plan, declared) {
+		t.Errorf("describe explains %v, the output has %v", declared, plan)
+	}
+	guides := map[string][]string{
+		"core":   plan,
+		"memory": keys(s.runPath(t, path, "memory", "diagnose", "--json", "--live").json(t)),
+		"disk":   keys(s.run(t, "disk", "diagnose", "--json").json(t)),
+	}
+	for name, fields := range guides {
+		guide := s.run(t, "skills", "get", name).stdout
+		if strings.Contains(guide, "\n::") || strings.Contains(guide, "\n\n\n") {
+			t.Errorf("the %s guide shows a directive or stray blank lines", name)
+		}
+		for _, f := range fields {
+			if !strings.Contains(guide, "`"+f) {
+				t.Errorf("the %s guide does not explain %s", name, f)
+			}
+		}
 	}
 }

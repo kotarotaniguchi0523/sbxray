@@ -49,8 +49,6 @@ func TestMain(m *testing.M) {
 }
 
 // repoRoot is the module root that holds cmd/sbxray and testdata.
-//
-//declscope:private // only TestMain and start read the tree
 func repoRoot() string {
 	wd, _ := os.Getwd()
 	return filepath.Clean(filepath.Join(wd, "..", ".."))

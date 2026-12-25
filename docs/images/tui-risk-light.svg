@@ -1,181 +1,173 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1124" height="558" viewBox="0 0 1124 558">
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="556" viewBox="0 0 1140 556">
 <style>text{font-family:"DejaVu Sans Mono","Menlo","Consolas","Noto Sans Mono CJK JP","Noto Sans CJK JP","Hiragino Sans",monospace;font-size:14px;white-space:pre}</style>
-<rect width="1124" height="558" rx="10" fill="#ffffff" stroke="#d0d7de"/>
-<path d="M10 0H1114A10 10 0 0 1 1124 10V28H0V10A10 10 0 0 1 10 0Z" fill="#f3f4f6"/>
+<rect width="1140" height="556" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+<path d="M10 0H1130A10 10 0 0 1 1140 10V28H0V10A10 10 0 0 1 10 0Z" fill="#f3f4f6"/>
 <circle cx="18" cy="14" r="5.5" fill="#ff5f57"/>
 <circle cx="36" cy="14" r="5.5" fill="#febc2e"/>
 <circle cx="54" cy="14" r="5.5" fill="#28c840"/>
-<text x="562" y="18.5" text-anchor="middle" fill="#57606a" style="font-size:12px">sbxray — tui-risk</text>
-<rect x="16.0" y="148" width="8.8" height="18" fill="#1f2328"/>
-<rect x="24.4" y="148" width="8.8" height="18" fill="#1f2328"/>
-<rect x="32.8" y="148" width="8.8" height="18" fill="#1f2328"/>
-<rect x="41.2" y="148" width="8.8" height="18" fill="#1f2328"/>
-<rect x="49.6" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="66.4" y="148" width="8.8" height="18" fill="#1f2328"/>
-<rect x="74.8" y="148" width="8.8" height="18" fill="#1f2328"/>
-<rect x="83.2" y="148" width="8.8" height="18" fill="#1f2328"/>
-<rect x="91.6" y="148" width="8.8" height="18" fill="#1f2328"/>
-<rect x="100.0" y="148" width="8.8" height="18" fill="#1f2328"/>
-<rect x="108.4" y="148" width="8.8" height="18" fill="#1f2328"/>
-<rect x="116.8" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="133.6" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="150.4" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="167.2" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="184.0" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="200.8" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="217.6" y="148" width="8.8" height="18" fill="#1f2328"/>
-<rect x="226.0" y="148" width="8.8" height="18" fill="#1f2328"/>
-<rect x="234.4" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="251.2" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="268.0" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="284.8" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="301.6" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="318.4" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="335.2" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="352.0" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="368.8" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="385.6" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="402.4" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="419.2" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="436.0" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="452.8" y="148" width="17.2" height="18" fill="#1f2328"/>
-<rect x="469.6" y="148" width="8.8" height="18" fill="#1f2328"/>
-<rect x="478.0" y="148" width="8.8" height="18" fill="#1f2328"/>
-<rect x="486.4" y="148" width="8.8" height="18" fill="#1f2328"/>
+<text x="570" y="18.5" text-anchor="middle" fill="#57606a" style="font-size:12px">sbxray</text>
 <text y="53.5" fill="#1f2328" font-weight="bold"><tspan x="24.4">s</tspan><tspan x="32.8">b</tspan><tspan x="41.2">x</tspan><tspan x="49.6">r</tspan><tspan x="58.0">a</tspan><tspan x="66.4">y</tspan></text>
 <text y="53.5" fill="#1f2328"><tspan x="91.6">w</tspan><tspan x="100.0">e</tspan><tspan x="108.4">b</tspan><tspan x="116.8">-</tspan><tspan x="125.2">a</tspan><tspan x="133.6">p</tspan><tspan x="142.0">p</tspan></text>
 <text y="53.5" fill="#6e7781"><tspan x="167.2">稼</tspan><tspan x="184.0">働</tspan><tspan x="200.8">中</tspan></text>
-<text y="53.5" fill="#6e7781"><tspan x="704.8">1</tspan></text>
-<text y="53.5" fill="#6e7781"><tspan x="721.6">概</tspan><tspan x="738.4">要</tspan></text>
-<text y="53.5" fill="#0969da" font-weight="bold" text-decoration="underline"><tspan x="780.4">2</tspan></text>
-<rect x="780.4" y="56" width="8.4" height="1" fill="#0969da"/>
-<text y="53.5" fill="#0969da" text-decoration="underline"><tspan x="788.8"> </tspan></text>
-<rect x="788.8" y="56" width="8.4" height="1" fill="#0969da"/>
-<text y="53.5" fill="#0969da" font-weight="bold" text-decoration="underline"><tspan x="797.2">リ</tspan><tspan x="814.0">ス</tspan><tspan x="830.8">ク</tspan></text>
-<rect x="797.2" y="56" width="50.4" height="1" fill="#0969da"/>
-<text y="53.5" fill="#0969da" text-decoration="underline"><tspan x="847.6"> </tspan></text>
-<rect x="847.6" y="56" width="8.4" height="1" fill="#0969da"/>
-<text y="53.5" fill="#0969da" font-weight="bold" text-decoration="underline"><tspan x="856.0">6</tspan></text>
-<rect x="856" y="56" width="8.4" height="1" fill="#0969da"/>
-<text y="53.5" fill="#6e7781"><tspan x="889.6">3</tspan></text>
-<text y="53.5" fill="#6e7781"><tspan x="906.4">設</tspan><tspan x="923.2">定</tspan></text>
-<text y="53.5" fill="#6e7781"><tspan x="948.4">6</tspan></text>
-<text y="53.5" fill="#6e7781"><tspan x="982.0">4</tspan></text>
-<text y="53.5" fill="#6e7781"><tspan x="998.8">フ</tspan><tspan x="1015.6">ァ</tspan><tspan x="1032.4">イ</tspan><tspan x="1049.2">ル</tspan></text>
-<text y="53.5" fill="#6e7781"><tspan x="1074.4">1</tspan></text>
+<text y="53.5" fill="#6e7781"><tspan x="721.6">1</tspan><tspan x="738.4">概</tspan><tspan x="755.2">要</tspan></text>
+<rect x="797.2" y="56" width="8.4" height="1" fill="#0969da"/>
+<text y="53.5" fill="#0969da" font-weight="bold"><tspan x="797.2">2</tspan></text>
+<rect x="805.6" y="56" width="8.4" height="1" fill="#0969da"/>
+<rect x="814.0" y="56" width="16.8" height="1" fill="#0969da"/>
+<text y="53.5" fill="#0969da" font-weight="bold"><tspan x="814.0">リ</tspan></text>
+<rect x="830.8" y="56" width="16.8" height="1" fill="#0969da"/>
+<text y="53.5" fill="#0969da" font-weight="bold"><tspan x="830.8">ス</tspan></text>
+<rect x="847.6" y="56" width="16.8" height="1" fill="#0969da"/>
+<text y="53.5" fill="#0969da" font-weight="bold"><tspan x="847.6">ク</tspan></text>
+<rect x="864.4" y="56" width="8.4" height="1" fill="#0969da"/>
+<rect x="872.8" y="56" width="8.4" height="1" fill="#0969da"/>
+<text y="53.5" fill="#0969da" font-weight="bold"><tspan x="872.8">6</tspan></text>
+<text y="53.5" fill="#6e7781"><tspan x="906.4">3</tspan><tspan x="923.2">設</tspan><tspan x="940.0">定</tspan><tspan x="965.2">6</tspan></text>
+<text y="53.5" fill="#6e7781"><tspan x="998.8">4</tspan><tspan x="1015.6">フ</tspan><tspan x="1032.4">ァ</tspan><tspan x="1049.2">イ</tspan><tspan x="1066.0">ル</tspan><tspan x="1091.2">1</tspan></text>
 <text y="71.5" fill="#6e7781"><tspan x="24.4">対</tspan><tspan x="41.2">象</tspan></text>
-<text y="71.5" fill="#0969da" font-weight="bold" text-decoration="underline"><tspan x="74.8">w</tspan><tspan x="83.2">e</tspan><tspan x="91.6">b</tspan><tspan x="100.0">-</tspan><tspan x="108.4">a</tspan><tspan x="116.8">p</tspan><tspan x="125.2">p</tspan></text>
-<rect x="74.8" y="74" width="58.8" height="1" fill="#0969da"/>
-<text y="71.5" fill="#6e7781"><tspan x="133.6">（</tspan><tspan x="150.4">稼</tspan><tspan x="167.2">働</tspan><tspan x="184.0">中</tspan><tspan x="200.8">・</tspan><tspan x="217.6">ズ</tspan><tspan x="234.4">レ</tspan></text>
-<text y="71.5" fill="#6e7781"><tspan x="259.6">2</tspan><tspan x="268.0">）</tspan></text>
-<text y="71.5" fill="#1f2328"><tspan x="301.6">&lt;</tspan><tspan x="310.0">r</tspan><tspan x="318.4">e</tspan><tspan x="326.8">d</tspan><tspan x="335.2">a</tspan><tspan x="343.6">c</tspan><tspan x="352.0">t</tspan><tspan x="360.4">e</tspan><tspan x="368.8">d</tspan><tspan x="377.2">&gt;</tspan><tspan x="385.6">-</tspan><tspan x="394.0">1</tspan></text>
-<text y="71.5" fill="#6e7781"><tspan x="402.4">（</tspan><tspan x="419.2">停</tspan><tspan x="436.0">止</tspan><tspan x="452.8">中</tspan><tspan x="469.6">・</tspan><tspan x="486.4">宣</tspan><tspan x="503.2">言</tspan><tspan x="520.0">フ</tspan><tspan x="536.8">ァ</tspan><tspan x="553.6">イ</tspan><tspan x="570.4">ル</tspan><tspan x="587.2">未</tspan><tspan x="604.0">検</tspan><tspan x="620.8">出</tspan><tspan x="637.6">）</tspan></text>
-<text y="71.5" fill="#1f2328"><tspan x="671.2">a</tspan><tspan x="679.6">p</tspan><tspan x="688.0">i</tspan></text>
-<text y="71.5" fill="#6e7781"><tspan x="696.4">（</tspan><tspan x="713.2">宣</tspan><tspan x="730.0">言</tspan><tspan x="746.8">の</tspan><tspan x="763.6">み</tspan><tspan x="780.4">（</tspan><tspan x="797.2">未</tspan><tspan x="814.0">作</tspan><tspan x="830.8">成</tspan><tspan x="847.6">）</tspan><tspan x="864.4">）</tspan></text>
-<text y="89.5" fill="#6e7781"><tspan x="24.4">s</tspan><tspan x="32.8">b</tspan><tspan x="41.2">x</tspan></text>
-<text y="89.5" fill="#6e7781"><tspan x="58.0">と</tspan><tspan x="74.8">照</tspan><tspan x="91.6">合</tspan></text>
+<rect x="74.8" y="74" width="8.4" height="1" fill="#0969da"/>
+<text y="71.5" fill="#0969da" font-weight="bold"><tspan x="74.8">w</tspan></text>
+<rect x="83.2" y="74" width="8.4" height="1" fill="#0969da"/>
+<text y="71.5" fill="#0969da" font-weight="bold"><tspan x="83.2">e</tspan></text>
+<rect x="91.6" y="74" width="8.4" height="1" fill="#0969da"/>
+<text y="71.5" fill="#0969da" font-weight="bold"><tspan x="91.6">b</tspan></text>
+<rect x="100.0" y="74" width="8.4" height="1" fill="#0969da"/>
+<text y="71.5" fill="#0969da" font-weight="bold"><tspan x="100.0">-</tspan></text>
+<rect x="108.4" y="74" width="8.4" height="1" fill="#0969da"/>
+<text y="71.5" fill="#0969da" font-weight="bold"><tspan x="108.4">a</tspan></text>
+<rect x="116.8" y="74" width="8.4" height="1" fill="#0969da"/>
+<text y="71.5" fill="#0969da" font-weight="bold"><tspan x="116.8">p</tspan></text>
+<rect x="125.2" y="74" width="8.4" height="1" fill="#0969da"/>
+<text y="71.5" fill="#0969da" font-weight="bold"><tspan x="125.2">p</tspan></text>
+<text y="71.5" fill="#6e7781"><tspan x="133.6">（</tspan><tspan x="150.4">稼</tspan><tspan x="167.2">働</tspan><tspan x="184.0">中</tspan><tspan x="200.8">・</tspan><tspan x="217.6">ズ</tspan><tspan x="234.4">レ</tspan><tspan x="259.6">3</tspan><tspan x="268.0">）</tspan></text>
+<text y="71.5" fill="#1f2328"><tspan x="301.6">o</tspan><tspan x="310.0">r</tspan><tspan x="318.4">p</tspan><tspan x="326.8">h</tspan><tspan x="335.2">a</tspan><tspan x="343.6">n</tspan></text>
+<text y="71.5" fill="#6e7781"><tspan x="352.0">（</tspan><tspan x="368.8">停</tspan><tspan x="385.6">止</tspan><tspan x="402.4">中</tspan><tspan x="419.2">・</tspan><tspan x="436.0">宣</tspan><tspan x="452.8">言</tspan><tspan x="469.6">フ</tspan><tspan x="486.4">ァ</tspan><tspan x="503.2">イ</tspan><tspan x="520.0">ル</tspan><tspan x="536.8">未</tspan><tspan x="553.6">検</tspan><tspan x="570.4">出</tspan><tspan x="587.2">）</tspan></text>
+<text y="71.5" fill="#1f2328"><tspan x="620.8">a</tspan><tspan x="629.2">p</tspan><tspan x="637.6">i</tspan></text>
+<text y="71.5" fill="#6e7781"><tspan x="646.0">（</tspan><tspan x="662.8">宣</tspan><tspan x="679.6">言</tspan><tspan x="696.4">の</tspan><tspan x="713.2">み</tspan><tspan x="730.0">（</tspan><tspan x="746.8">未</tspan><tspan x="763.6">作</tspan><tspan x="780.4">成</tspan><tspan x="797.2">）</tspan><tspan x="814.0">）</tspan></text>
+<text y="89.5" fill="#6e7781"><tspan x="24.4">s</tspan><tspan x="32.8">b</tspan><tspan x="41.2">x</tspan><tspan x="58.0">と</tspan><tspan x="74.8">照</tspan><tspan x="91.6">合</tspan></text>
 <text y="89.5" fill="#6e7781"><tspan x="133.6">絞</tspan><tspan x="150.4">り</tspan><tspan x="167.2">込</tspan><tspan x="184.0">み</tspan></text>
-<text y="89.5" fill="#0969da" font-weight="bold" text-decoration="underline"><tspan x="217.6">全</tspan><tspan x="234.4">て</tspan></text>
-<rect x="217.6" y="92" width="33.6" height="1" fill="#0969da"/>
+<rect x="217.6" y="92" width="16.8" height="1" fill="#0969da"/>
+<text y="89.5" fill="#0969da" font-weight="bold"><tspan x="217.6">全</tspan></text>
+<rect x="234.4" y="92" width="16.8" height="1" fill="#0969da"/>
+<text y="89.5" fill="#0969da" font-weight="bold"><tspan x="234.4">て</tspan></text>
 <text y="89.5" fill="#6e7781"><tspan x="259.6">L</tspan><tspan x="268.0">1</tspan></text>
-<text y="125.5" fill="#6e7781" text-decoration="underline"><tspan x="16.0"> </tspan><tspan x="24.4"> </tspan><tspan x="32.8"> </tspan><tspan x="41.2"> </tspan><tspan x="49.6">危</tspan><tspan x="66.4">険</tspan><tspan x="83.2">度</tspan><tspan x="100.0"> </tspan><tspan x="108.4"> </tspan><tspan x="116.8">内</tspan><tspan x="133.6">容</tspan><tspan x="150.4"> </tspan><tspan x="158.8"> </tspan><tspan x="167.2"> </tspan><tspan x="175.6"> </tspan><tspan x="184.0"> </tspan><tspan x="192.4"> </tspan><tspan x="200.8"> </tspan><tspan x="209.2"> </tspan><tspan x="217.6"> </tspan><tspan x="226.0"> </tspan><tspan x="234.4"> </tspan><tspan x="242.8"> </tspan><tspan x="251.2"> </tspan><tspan x="259.6"> </tspan><tspan x="268.0"> </tspan><tspan x="276.4"> </tspan><tspan x="284.8"> </tspan><tspan x="293.2"> </tspan><tspan x="301.6"> </tspan><tspan x="310.0"> </tspan><tspan x="318.4"> </tspan><tspan x="326.8"> </tspan><tspan x="335.2"> </tspan><tspan x="343.6"> </tspan><tspan x="352.0"> </tspan><tspan x="360.4"> </tspan><tspan x="368.8"> </tspan><tspan x="377.2"> </tspan><tspan x="385.6"> </tspan><tspan x="394.0"> </tspan><tspan x="402.4"> </tspan><tspan x="410.8"> </tspan><tspan x="419.2"> </tspan><tspan x="427.6"> </tspan><tspan x="436.0"> </tspan><tspan x="444.4"> </tspan><tspan x="452.8"> </tspan><tspan x="461.2"> </tspan><tspan x="469.6"> </tspan><tspan x="478.0"> </tspan><tspan x="486.4"> </tspan></text>
-<rect x="16" y="128" width="478.8" height="1" fill="#6e7781"/>
-<text y="125.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="125.5" fill="#1f2328" font-weight="bold"><tspan x="536.8">ズ</tspan><tspan x="553.6">レ</tspan><tspan x="570.4">:</tspan></text>
-<text y="125.5" fill="#1f2328" font-weight="bold"><tspan x="587.2">宣</tspan><tspan x="604.0">言</tspan><tspan x="620.8">と</tspan><tspan x="637.6">違</tspan><tspan x="654.4">う</tspan><tspan x="671.2">エ</tspan><tspan x="688.0">ー</tspan><tspan x="704.8">ジ</tspan><tspan x="721.6">ェ</tspan><tspan x="738.4">ン</tspan><tspan x="755.2">ト</tspan><tspan x="772.0">で</tspan><tspan x="788.8">動</tspan><tspan x="805.6">い</tspan><tspan x="822.4">て</tspan><tspan x="839.2">い</tspan><tspan x="856.0">る</tspan></text>
-<text y="143.5" fill="#1f2328" font-weight="bold"><tspan x="24.4">s</tspan><tspan x="32.8">b</tspan><tspan x="41.2">x</tspan></text>
-<text y="143.5" fill="#1f2328" font-weight="bold"><tspan x="58.0">と</tspan><tspan x="74.8">の</tspan><tspan x="91.6">ズ</tspan><tspan x="108.4">レ</tspan><tspan x="125.2">（</tspan><tspan x="142.0">2</tspan></text>
-<text y="143.5" fill="#1f2328" font-weight="bold"><tspan x="158.8">件</tspan><tspan x="175.6">）</tspan></text>
-<text y="143.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="143.5" fill="#6e7781"><tspan x="536.8">分</tspan><tspan x="553.6">類</tspan><tspan x="570.4">:</tspan></text>
-<text y="143.5" fill="#1f2328"><tspan x="587.2">エ</tspan><tspan x="604.0">ー</tspan><tspan x="620.8">ジ</tspan><tspan x="637.6">ェ</tspan><tspan x="654.4">ン</tspan><tspan x="671.2">ト</tspan></text>
-<text y="161.5" fill="#ffffff"><tspan x="24.4">!</tspan></text>
-<text y="161.5" fill="#ffffff"><tspan x="49.6">中</tspan></text>
-<text y="161.5" fill="#ffffff"><tspan x="116.8">エ</tspan><tspan x="133.6">ー</tspan><tspan x="150.4">ジ</tspan><tspan x="167.2">ェ</tspan><tspan x="184.0">ン</tspan><tspan x="200.8">ト</tspan><tspan x="217.6">:</tspan></text>
-<text y="161.5" fill="#ffffff"><tspan x="234.4">宣</tspan><tspan x="251.2">言</tspan><tspan x="268.0">と</tspan><tspan x="284.8">違</tspan><tspan x="301.6">う</tspan><tspan x="318.4">エ</tspan><tspan x="335.2">ー</tspan><tspan x="352.0">ジ</tspan><tspan x="368.8">ェ</tspan><tspan x="385.6">ン</tspan><tspan x="402.4">ト</tspan><tspan x="419.2">で</tspan><tspan x="436.0">動</tspan><tspan x="452.8">い</tspan><tspan x="469.6">.</tspan><tspan x="478.0">.</tspan></text>
-<text y="161.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
+<rect x="16.0" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="24.4" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="32.8" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="41.2" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="49.6" y="128" width="16.8" height="1" fill="#6e7781"/>
+<text y="125.5" fill="#6e7781"><tspan x="49.6">危</tspan></text>
+<rect x="66.4" y="128" width="16.8" height="1" fill="#6e7781"/>
+<text y="125.5" fill="#6e7781"><tspan x="66.4">険</tspan></text>
+<rect x="83.2" y="128" width="16.8" height="1" fill="#6e7781"/>
+<text y="125.5" fill="#6e7781"><tspan x="83.2">度</tspan></text>
+<rect x="100.0" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="108.4" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="116.8" y="128" width="16.8" height="1" fill="#6e7781"/>
+<text y="125.5" fill="#6e7781"><tspan x="116.8">内</tspan></text>
+<rect x="133.6" y="128" width="16.8" height="1" fill="#6e7781"/>
+<text y="125.5" fill="#6e7781"><tspan x="133.6">容</tspan></text>
+<rect x="150.4" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="158.8" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="167.2" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="175.6" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="184.0" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="192.4" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="200.8" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="209.2" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="217.6" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="226.0" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="234.4" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="242.8" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="251.2" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="259.6" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="268.0" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="276.4" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="284.8" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="293.2" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="301.6" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="310.0" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="318.4" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="326.8" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="335.2" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="343.6" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="352.0" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="360.4" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="368.8" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="377.2" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="385.6" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="394.0" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="402.4" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="410.8" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="419.2" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="427.6" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="436.0" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="444.4" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="452.8" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="461.2" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="469.6" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="478.0" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="486.4" y="128" width="8.4" height="1" fill="#6e7781"/>
+<rect x="494.8" y="128" width="8.4" height="1" fill="#6e7781"/>
+<text y="125.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="125.5" fill="#1f2328" font-weight="bold"><tspan x="545.2">ズ</tspan><tspan x="562.0">レ</tspan><tspan x="578.8">:</tspan><tspan x="595.6">宣</tspan><tspan x="612.4">言</tspan><tspan x="629.2">と</tspan><tspan x="646.0">違</tspan><tspan x="662.8">う</tspan><tspan x="679.6">エ</tspan><tspan x="696.4">ー</tspan><tspan x="713.2">ジ</tspan><tspan x="730.0">ェ</tspan><tspan x="746.8">ン</tspan><tspan x="763.6">ト</tspan><tspan x="780.4">で</tspan><tspan x="797.2">動</tspan><tspan x="814.0">い</tspan><tspan x="830.8">て</tspan><tspan x="847.6">い</tspan><tspan x="864.4">る</tspan></text>
+<text y="143.5" fill="#1f2328" font-weight="bold"><tspan x="24.4">s</tspan><tspan x="32.8">b</tspan><tspan x="41.2">x</tspan><tspan x="58.0">と</tspan><tspan x="74.8">の</tspan><tspan x="91.6">ズ</tspan><tspan x="108.4">レ</tspan><tspan x="125.2">（</tspan><tspan x="142.0">3</tspan><tspan x="158.8">件</tspan><tspan x="175.6">）</tspan></text>
+<text y="143.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="143.5" fill="#6e7781"><tspan x="545.2">分</tspan><tspan x="562.0">類</tspan><tspan x="578.8">:</tspan></text>
+<text y="143.5" fill="#1f2328"><tspan x="595.6">エ</tspan><tspan x="612.4">ー</tspan><tspan x="629.2">ジ</tspan><tspan x="646.0">ェ</tspan><tspan x="662.8">ン</tspan><tspan x="679.6">ト</tspan></text>
+<rect x="16.0" y="148" width="487.2" height="18" fill="#1f2328"/>
+<text y="161.5" fill="#ffffff"><tspan x="24.4">!</tspan><tspan x="49.6">中</tspan><tspan x="116.8">エ</tspan><tspan x="133.6">ー</tspan><tspan x="150.4">ジ</tspan><tspan x="167.2">ェ</tspan><tspan x="184.0">ン</tspan><tspan x="200.8">ト</tspan><tspan x="217.6">:</tspan><tspan x="234.4">宣</tspan><tspan x="251.2">言</tspan><tspan x="268.0">と</tspan><tspan x="284.8">違</tspan><tspan x="301.6">う</tspan><tspan x="318.4">エ</tspan><tspan x="335.2">ー</tspan><tspan x="352.0">ジ</tspan><tspan x="368.8">ェ</tspan><tspan x="385.6">ン</tspan><tspan x="402.4">ト</tspan><tspan x="419.2">で</tspan><tspan x="436.0">動</tspan><tspan x="452.8">い</tspan><tspan x="469.6">て</tspan><tspan x="486.4">.</tspan><tspan x="494.8">.</tspan></text>
+<text y="161.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
 <text y="179.5" fill="#9a6700" font-weight="bold"><tspan x="24.4">!</tspan></text>
-<text y="179.5" fill="#1f2328"><tspan x="49.6">中</tspan></text>
-<text y="179.5" fill="#1f2328"><tspan x="116.8">通</tspan><tspan x="133.6">信</tspan><tspan x="150.4">の</tspan><tspan x="167.2">許</tspan><tspan x="184.0">可</tspan><tspan x="200.8">・</tspan><tspan x="217.6">拒</tspan><tspan x="234.4">否</tspan><tspan x="251.2">:</tspan></text>
-<text y="179.5" fill="#1f2328"><tspan x="268.0">宣</tspan><tspan x="284.8">言</tspan><tspan x="301.6">に</tspan><tspan x="318.4">な</tspan><tspan x="335.2">い</tspan><tspan x="352.0">通</tspan><tspan x="368.8">信</tspan><tspan x="385.6">許</tspan><tspan x="402.4">可</tspan><tspan x="419.2">が</tspan><tspan x="436.0">あ</tspan><tspan x="452.8">る</tspan><tspan x="469.6">（</tspan><tspan x="486.4">.</tspan><tspan x="494.8">.</tspan></text>
-<text y="179.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="179.5" fill="#0969da" font-weight="bold"><tspan x="536.8">宣</tspan><tspan x="553.6">言</tspan><tspan x="570.4">（</tspan><tspan x="587.2">s</tspan><tspan x="595.6">b</tspan><tspan x="604.0">x</tspan><tspan x="612.4">e</tspan><tspan x="620.8">n</tspan><tspan x="629.2">v</tspan><tspan x="637.6">.</tspan><tspan x="646.0">y</tspan><tspan x="654.4">a</tspan><tspan x="662.8">m</tspan><tspan x="671.2">l</tspan><tspan x="679.6">）</tspan></text>
-<text y="197.5" fill="#1f2328" font-weight="bold"><tspan x="24.4">こ</tspan><tspan x="41.2">の</tspan><tspan x="58.0">ツ</tspan><tspan x="74.8">ー</tspan><tspan x="91.6">ル</tspan><tspan x="108.4">の</tspan><tspan x="125.2">指</tspan><tspan x="142.0">摘</tspan><tspan x="158.8">（</tspan><tspan x="175.6">1</tspan></text>
-<text y="197.5" fill="#1f2328" font-weight="bold"><tspan x="192.4">件</tspan><tspan x="209.2">）</tspan></text>
-<text y="197.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="197.5" fill="#1f2328"><tspan x="553.6">c</tspan><tspan x="562.0">l</tspan><tspan x="570.4">a</tspan><tspan x="578.8">u</tspan><tspan x="587.2">d</tspan><tspan x="595.6">e</tspan></text>
-<text y="215.5" fill="#cf222e" font-weight="bold"><tspan x="24.4">✗</tspan></text>
-<text y="215.5" fill="#1f2328"><tspan x="49.6">最</tspan><tspan x="66.4">重</tspan><tspan x="83.2">要</tspan></text>
-<text y="215.5" fill="#1f2328"><tspan x="116.8">項</tspan><tspan x="133.6">目</tspan><tspan x="150.4">の</tspan><tspan x="167.2">形</tspan><tspan x="184.0">が</tspan><tspan x="200.8">違</tspan><tspan x="217.6">う</tspan></text>
-<text y="215.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="233.5" fill="#1f2328" font-weight="bold"><tspan x="24.4">設</tspan><tspan x="41.2">定</tspan><tspan x="58.0">ご</tspan><tspan x="74.8">と</tspan><tspan x="91.6">の</tspan><tspan x="108.4">危</tspan><tspan x="125.2">険</tspan><tspan x="142.0">度</tspan><tspan x="158.8">（</tspan><tspan x="175.6">3</tspan></text>
-<text y="233.5" fill="#1f2328" font-weight="bold"><tspan x="192.4">件</tspan><tspan x="209.2">）</tspan></text>
-<text y="233.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="233.5" fill="#0969da" font-weight="bold"><tspan x="536.8">現</tspan><tspan x="553.6">在</tspan><tspan x="570.4">の</tspan><tspan x="587.2">実</tspan><tspan x="604.0">体</tspan><tspan x="620.8">（</tspan><tspan x="637.6">s</tspan><tspan x="646.0">b</tspan><tspan x="654.4">x</tspan><tspan x="662.8">）</tspan></text>
-<text y="251.5" fill="#cf222e" font-weight="bold"><tspan x="24.4">✗</tspan></text>
-<text y="251.5" fill="#1f2328"><tspan x="49.6">高</tspan></text>
-<text y="251.5" fill="#1f2328"><tspan x="116.8">s</tspan><tspan x="125.2">e</tspan><tspan x="133.6">c</tspan><tspan x="142.0">r</tspan><tspan x="150.4">e</tspan><tspan x="158.8">t</tspan><tspan x="167.2">s</tspan><tspan x="175.6">.</tspan><tspan x="184.0">g</tspan><tspan x="192.4">i</tspan><tspan x="200.8">t</tspan><tspan x="209.2">h</tspan><tspan x="217.6">u</tspan><tspan x="226.0">b</tspan></text>
-<text y="251.5" fill="#6e7781"><tspan x="251.2">c</tspan><tspan x="259.6">o</tspan><tspan x="268.0">m</tspan><tspan x="276.4">m</tspan><tspan x="284.8">a</tspan><tspan x="293.2">n</tspan><tspan x="301.6">d</tspan><tspan x="310.0">:</tspan></text>
-<text y="251.5" fill="#6e7781"><tspan x="326.8">&lt;</tspan><tspan x="335.2">r</tspan><tspan x="343.6">e</tspan><tspan x="352.0">d</tspan><tspan x="360.4">a</tspan><tspan x="368.8">c</tspan><tspan x="377.2">t</tspan><tspan x="385.6">e</tspan><tspan x="394.0">d</tspan></text>
-<text y="251.5" fill="#6e7781"><tspan x="410.8">c</tspan><tspan x="419.2">o</tspan><tspan x="427.6">m</tspan><tspan x="436.0">m</tspan><tspan x="444.4">a</tspan><tspan x="452.8">n</tspan><tspan x="461.2">d</tspan><tspan x="469.6">&gt;</tspan></text>
-<text y="251.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="251.5" fill="#1f2328"><tspan x="553.6">&lt;</tspan><tspan x="562.0">r</tspan><tspan x="570.4">e</tspan><tspan x="578.8">d</tspan><tspan x="587.2">a</tspan><tspan x="595.6">c</tspan><tspan x="604.0">t</tspan><tspan x="612.4">e</tspan><tspan x="620.8">d</tspan><tspan x="629.2">&gt;</tspan></text>
-<text y="269.5" fill="#9a6700" font-weight="bold"><tspan x="24.4">!</tspan></text>
-<text y="269.5" fill="#1f2328"><tspan x="49.6">中</tspan></text>
-<text y="269.5" fill="#1f2328"><tspan x="116.8">w</tspan><tspan x="125.2">o</tspan><tspan x="133.6">r</tspan><tspan x="142.0">k</tspan><tspan x="150.4">s</tspan><tspan x="158.8">p</tspan><tspan x="167.2">a</tspan><tspan x="175.6">c</tspan><tspan x="184.0">e</tspan></text>
-<text y="269.5" fill="#6e7781"><tspan x="209.2">~</tspan><tspan x="217.6">/</tspan><tspan x="226.0">p</tspan><tspan x="234.4">r</tspan><tspan x="242.8">o</tspan><tspan x="251.2">j</tspan><tspan x="259.6">/</tspan><tspan x="268.0">w</tspan><tspan x="276.4">e</tspan><tspan x="284.8">b</tspan><tspan x="293.2">-</tspan><tspan x="301.6">a</tspan><tspan x="310.0">p</tspan><tspan x="318.4">p</tspan></text>
-<text y="269.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="287.5" fill="#1f2328"><tspan x="49.6">低</tspan></text>
-<text y="287.5" fill="#1f2328"><tspan x="116.8">p</tspan><tspan x="125.2">o</tspan><tspan x="133.6">r</tspan><tspan x="142.0">t</tspan><tspan x="150.4">s</tspan><tspan x="158.8">[</tspan><tspan x="167.2">3</tspan><tspan x="175.6">0</tspan><tspan x="184.0">0</tspan><tspan x="192.4">0</tspan><tspan x="200.8">/</tspan><tspan x="209.2">t</tspan><tspan x="217.6">c</tspan><tspan x="226.0">p</tspan><tspan x="234.4">4</tspan><tspan x="242.8">]</tspan></text>
-<text y="287.5" fill="#6e7781"><tspan x="268.0">l</tspan><tspan x="276.4">o</tspan><tspan x="284.8">o</tspan><tspan x="293.2">p</tspan><tspan x="301.6">b</tspan><tspan x="310.0">a</tspan><tspan x="318.4">c</tspan><tspan x="326.8">k</tspan><tspan x="335.2">:</tspan><tspan x="343.6">4</tspan><tspan x="352.0">0</tspan><tspan x="360.4">0</tspan><tspan x="368.8">0</tspan></text>
-<text y="287.5" fill="#6e7781"><tspan x="385.6">-</tspan><tspan x="394.0">&gt;</tspan></text>
-<text y="287.5" fill="#6e7781"><tspan x="410.8">s</tspan><tspan x="419.2">a</tspan><tspan x="427.6">n</tspan><tspan x="436.0">d</tspan><tspan x="444.4">b</tspan><tspan x="452.8">o</tspan><tspan x="461.2">x</tspan><tspan x="469.6">:</tspan><tspan x="478.0">3</tspan><tspan x="486.4">.</tspan><tspan x="494.8">.</tspan></text>
-<text y="287.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="287.5" fill="#0969da" font-weight="bold"><tspan x="536.8">ど</tspan><tspan x="553.6">う</tspan><tspan x="570.4">す</tspan><tspan x="587.2">れ</tspan><tspan x="604.0">ば</tspan><tspan x="620.8">よ</tspan><tspan x="637.6">い</tspan><tspan x="654.4">か</tspan></text>
-<text y="305.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="305.5" fill="#1f2328"><tspan x="553.6">a</tspan><tspan x="562.0">g</tspan><tspan x="570.4">e</tspan><tspan x="578.8">n</tspan><tspan x="587.2">t</tspan></text>
-<text y="305.5" fill="#1f2328"><tspan x="604.0">を</tspan><tspan x="620.8">変</tspan><tspan x="637.6">え</tspan><tspan x="654.4">た</tspan><tspan x="671.2">場</tspan><tspan x="688.0">合</tspan><tspan x="704.8">は</tspan><tspan x="721.6">、</tspan><tspan x="738.4">作</tspan><tspan x="755.2">り</tspan><tspan x="772.0">直</tspan><tspan x="788.8">し</tspan><tspan x="805.6">（</tspan><tspan x="822.4">s</tspan><tspan x="830.8">b</tspan><tspan x="839.2">x</tspan></text>
-<text y="305.5" fill="#1f2328"><tspan x="856.0">e</tspan><tspan x="864.4">n</tspan><tspan x="872.8">v</tspan></text>
-<text y="305.5" fill="#1f2328"><tspan x="889.6">r</tspan><tspan x="898.0">m</tspan></text>
-<text y="305.5" fill="#1f2328"><tspan x="914.8">→</tspan></text>
-<text y="305.5" fill="#1f2328"><tspan x="931.6">s</tspan><tspan x="940.0">b</tspan><tspan x="948.4">x</tspan></text>
-<text y="305.5" fill="#1f2328"><tspan x="965.2">e</tspan><tspan x="973.6">n</tspan><tspan x="982.0">v</tspan></text>
-<text y="305.5" fill="#1f2328"><tspan x="998.8">c</tspan><tspan x="1007.2">r</tspan><tspan x="1015.6">e</tspan><tspan x="1024.0">a</tspan><tspan x="1032.4">t</tspan><tspan x="1040.8">e</tspan><tspan x="1049.2">）</tspan><tspan x="1066.0">で</tspan><tspan x="1082.8">反</tspan></text>
-<text y="323.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="323.5" fill="#1f2328"><tspan x="553.6">映</tspan><tspan x="570.4">さ</tspan><tspan x="587.2">れ</tspan><tspan x="604.0">ま</tspan><tspan x="620.8">す</tspan><tspan x="637.6">。</tspan></text>
-<text y="341.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="359.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="359.5" fill="#0969da" font-weight="bold"><tspan x="536.8">こ</tspan><tspan x="553.6">の</tspan><tspan x="570.4">ツ</tspan><tspan x="587.2">ー</tspan><tspan x="604.0">ル</tspan><tspan x="620.8">の</tspan><tspan x="637.6">判</tspan><tspan x="654.4">定</tspan><tspan x="671.2">（</tspan><tspan x="688.0">独</tspan><tspan x="704.8">自</tspan><tspan x="721.6">基</tspan><tspan x="738.4">準</tspan><tspan x="755.2">）</tspan></text>
-<text y="377.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="377.5" fill="#6e7781"><tspan x="553.6">危</tspan><tspan x="570.4">険</tspan><tspan x="587.2">度</tspan><tspan x="604.0">:</tspan></text>
-<text y="377.5" fill="#1f2328"><tspan x="620.8">中</tspan><tspan x="637.6">（</tspan><tspan x="654.4">M</tspan><tspan x="662.8">E</tspan><tspan x="671.2">D</tspan><tspan x="679.6">I</tspan><tspan x="688.0">U</tspan><tspan x="696.4">M</tspan><tspan x="704.8">）</tspan></text>
-<text y="395.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="395.5" fill="#1f2328"><tspan x="553.6">※</tspan></text>
-<text y="395.5" fill="#1f2328"><tspan x="570.4">危</tspan><tspan x="587.2">険</tspan><tspan x="604.0">度</tspan><tspan x="620.8">は</tspan><tspan x="637.6">、</tspan><tspan x="654.4">s</tspan><tspan x="662.8">a</tspan><tspan x="671.2">n</tspan><tspan x="679.6">d</tspan><tspan x="688.0">b</tspan><tspan x="696.4">o</tspan><tspan x="704.8">x</tspan></text>
-<text y="395.5" fill="#1f2328"><tspan x="721.6">の</tspan><tspan x="738.4">隔</tspan><tspan x="755.2">離</tspan><tspan x="772.0">境</tspan><tspan x="788.8">界</tspan><tspan x="805.6">（</tspan><tspan x="822.4">P</tspan><tspan x="830.8">C</tspan></text>
-<text y="395.5" fill="#1f2328"><tspan x="847.6">上</tspan><tspan x="864.4">で</tspan><tspan x="881.2">の</tspan><tspan x="898.0">実</tspan><tspan x="914.8">行</tspan><tspan x="931.6">・</tspan><tspan x="948.4">P</tspan><tspan x="956.8">C</tspan></text>
-<text y="395.5" fill="#1f2328"><tspan x="973.6">の</tspan><tspan x="990.4">フ</tspan><tspan x="1007.2">ァ</tspan><tspan x="1024.0">イ</tspan><tspan x="1040.8">ル</tspan><tspan x="1057.6">の</tspan><tspan x="1074.4">書</tspan></text>
-<text y="413.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="413.5" fill="#1f2328"><tspan x="553.6">き</tspan><tspan x="570.4">換</tspan><tspan x="587.2">え</tspan><tspan x="604.0">・</tspan><tspan x="620.8">外</tspan><tspan x="637.6">部</tspan><tspan x="654.4">へ</tspan><tspan x="671.2">の</tspan><tspan x="688.0">公</tspan><tspan x="704.8">開</tspan><tspan x="721.6">・</tspan><tspan x="738.4">s</tspan><tspan x="746.8">a</tspan><tspan x="755.2">n</tspan><tspan x="763.6">d</tspan><tspan x="772.0">b</tspan><tspan x="780.4">o</tspan><tspan x="788.8">x</tspan></text>
-<text y="413.5" fill="#1f2328"><tspan x="805.6">削</tspan><tspan x="822.4">除</tspan><tspan x="839.2">後</tspan><tspan x="856.0">も</tspan><tspan x="872.8">残</tspan><tspan x="889.6">る</tspan><tspan x="906.4">も</tspan><tspan x="923.2">の</tspan><tspan x="940.0">）</tspan><tspan x="956.8">に</tspan><tspan x="973.6">基</tspan><tspan x="990.4">づ</tspan><tspan x="1007.2">く</tspan><tspan x="1024.0">こ</tspan><tspan x="1040.8">の</tspan><tspan x="1057.6">ツ</tspan><tspan x="1074.4">ー</tspan></text>
-<text y="431.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="431.5" fill="#1f2328"><tspan x="553.6">ル</tspan><tspan x="570.4">独</tspan><tspan x="587.2">自</tspan><tspan x="604.0">の</tspan><tspan x="620.8">基</tspan><tspan x="637.6">準</tspan><tspan x="654.4">で</tspan><tspan x="671.2">、</tspan><tspan x="688.0">公</tspan><tspan x="704.8">式</tspan><tspan x="721.6">の</tspan><tspan x="738.4">評</tspan><tspan x="755.2">価</tspan><tspan x="772.0">で</tspan><tspan x="788.8">は</tspan><tspan x="805.6">あ</tspan><tspan x="822.4">り</tspan><tspan x="839.2">ま</tspan><tspan x="856.0">せ</tspan><tspan x="872.8">ん</tspan><tspan x="889.6">。</tspan></text>
-<text y="449.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="467.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="467.5" fill="#0969da" font-weight="bold"><tspan x="536.8">比</tspan><tspan x="553.6">較</tspan><tspan x="570.4">の</tspan><tspan x="587.2">根</tspan><tspan x="604.0">拠</tspan></text>
-<text y="485.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="485.5" fill="#1f2328"><tspan x="553.6">宣</tspan><tspan x="570.4">言</tspan><tspan x="587.2">:</tspan></text>
-<text y="485.5" fill="#1f2328"><tspan x="604.0">設</tspan><tspan x="620.8">定</tspan><tspan x="637.6">フ</tspan><tspan x="654.4">ァ</tspan><tspan x="671.2">イ</tspan><tspan x="688.0">ル</tspan><tspan x="704.8">の</tspan><tspan x="721.6">静</tspan><tspan x="738.4">的</tspan><tspan x="755.2">解</tspan><tspan x="772.0">析</tspan></text>
-<text y="503.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="503.5" fill="#1f2328"><tspan x="553.6">実</tspan><tspan x="570.4">体</tspan><tspan x="587.2">:</tspan></text>
-<text y="503.5" fill="#1f2328"><tspan x="604.0">s</tspan><tspan x="612.4">b</tspan><tspan x="620.8">x</tspan></text>
-<text y="503.5" fill="#1f2328"><tspan x="637.6">l</tspan><tspan x="646.0">s</tspan></text>
-<text y="503.5" fill="#1f2328"><tspan x="662.8">-</tspan><tspan x="671.2">-</tspan><tspan x="679.6">j</tspan><tspan x="688.0">s</tspan><tspan x="696.4">o</tspan><tspan x="704.8">n</tspan></text>
-<text y="503.5" fill="#1f2328"><tspan x="721.6">の</tspan><tspan x="738.4">出</tspan><tspan x="755.2">力</tspan><tspan x="772.0">（</tspan><tspan x="788.8">読</tspan><tspan x="805.6">み</tspan><tspan x="822.4">取</tspan><tspan x="839.2">り</tspan><tspan x="856.0">専</tspan><tspan x="872.8">用</tspan><tspan x="889.6">の</tspan><tspan x="906.4">コ</tspan><tspan x="923.2">マ</tspan><tspan x="940.0">ン</tspan><tspan x="956.8">ド</tspan><tspan x="973.6">）</tspan></text>
-<text y="521.5" fill="#6e7781"><tspan x="511.6">|</tspan></text>
-<text y="521.5" fill="#1f2328"><tspan x="553.6">関</tspan><tspan x="570.4">連</tspan><tspan x="587.2">す</tspan><tspan x="604.0">る</tspan><tspan x="620.8">設</tspan><tspan x="637.6">定</tspan><tspan x="654.4">:</tspan></text>
-<text y="521.5" fill="#1f2328"><tspan x="671.2">a</tspan><tspan x="679.6">g</tspan><tspan x="688.0">e</tspan><tspan x="696.4">n</tspan><tspan x="704.8">t</tspan><tspan x="713.2">（</tspan><tspan x="730.0">「</tspan><tspan x="746.8">3</tspan></text>
-<text y="521.5" fill="#1f2328"><tspan x="763.6">設</tspan><tspan x="780.4">定</tspan><tspan x="797.2">」</tspan><tspan x="814.0">で</tspan><tspan x="830.8">詳</tspan><tspan x="847.6">細</tspan><tspan x="864.4">を</tspan><tspan x="881.2">確</tspan><tspan x="898.0">認</tspan><tspan x="914.8">で</tspan><tspan x="931.6">き</tspan><tspan x="948.4">ま</tspan><tspan x="965.2">す</tspan><tspan x="982.0">）</tspan></text>
+<text y="179.5" fill="#1f2328"><tspan x="49.6">中</tspan><tspan x="116.8">通</tspan><tspan x="133.6">信</tspan><tspan x="150.4">の</tspan><tspan x="167.2">許</tspan><tspan x="184.0">可</tspan><tspan x="200.8">・</tspan><tspan x="217.6">拒</tspan><tspan x="234.4">否</tspan><tspan x="251.2">:</tspan><tspan x="268.0">宣</tspan><tspan x="284.8">言</tspan><tspan x="301.6">に</tspan><tspan x="318.4">な</tspan><tspan x="335.2">い</tspan><tspan x="352.0">通</tspan><tspan x="368.8">信</tspan><tspan x="385.6">許</tspan><tspan x="402.4">可</tspan><tspan x="419.2">が</tspan><tspan x="436.0">あ</tspan><tspan x="452.8">る</tspan><tspan x="469.6">（</tspan><tspan x="486.4">s</tspan><tspan x="494.8">.</tspan><tspan x="503.2">.</tspan></text>
+<text y="179.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="179.5" fill="#0969da" font-weight="bold"><tspan x="545.2">宣</tspan><tspan x="562.0">言</tspan><tspan x="578.8">（</tspan><tspan x="595.6">s</tspan><tspan x="604.0">b</tspan><tspan x="612.4">x</tspan><tspan x="620.8">e</tspan><tspan x="629.2">n</tspan><tspan x="637.6">v</tspan><tspan x="646.0">.</tspan><tspan x="654.4">y</tspan><tspan x="662.8">a</tspan><tspan x="671.2">m</tspan><tspan x="679.6">l</tspan><tspan x="688.0">）</tspan></text>
+<text y="197.5" fill="#9a6700" font-weight="bold"><tspan x="24.4">!</tspan></text>
+<text y="197.5" fill="#1f2328"><tspan x="49.6">中</tspan><tspan x="116.8">シ</tspan><tspan x="133.6">ー</tspan><tspan x="150.4">ク</tspan><tspan x="167.2">レ</tspan><tspan x="184.0">ッ</tspan><tspan x="200.8">ト</tspan><tspan x="217.6">:</tspan><tspan x="234.4">宣</tspan><tspan x="251.2">言</tspan><tspan x="268.0">し</tspan><tspan x="284.8">た</tspan><tspan x="301.6">シ</tspan><tspan x="318.4">ー</tspan><tspan x="335.2">ク</tspan><tspan x="352.0">レ</tspan><tspan x="368.8">ッ</tspan><tspan x="385.6">ト</tspan><tspan x="402.4">が</tspan><tspan x="419.2">登</tspan><tspan x="436.0">録</tspan><tspan x="452.8">さ</tspan><tspan x="469.6">れ</tspan><tspan x="486.4">.</tspan><tspan x="494.8">.</tspan></text>
+<text y="197.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="197.5" fill="#1f2328"><tspan x="562.0">c</tspan><tspan x="570.4">l</tspan><tspan x="578.8">a</tspan><tspan x="587.2">u</tspan><tspan x="595.6">d</tspan><tspan x="604.0">e</tspan></text>
+<text y="215.5" fill="#1f2328" font-weight="bold"><tspan x="24.4">設</tspan><tspan x="41.2">定</tspan><tspan x="58.0">ご</tspan><tspan x="74.8">と</tspan><tspan x="91.6">の</tspan><tspan x="108.4">危</tspan><tspan x="125.2">険</tspan><tspan x="142.0">度</tspan><tspan x="158.8">（</tspan><tspan x="175.6">3</tspan><tspan x="192.4">件</tspan><tspan x="209.2">）</tspan></text>
+<text y="215.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="233.5" fill="#cf222e" font-weight="bold"><tspan x="24.4">✗</tspan></text>
+<text y="233.5" fill="#1f2328"><tspan x="49.6">高</tspan><tspan x="116.8">s</tspan><tspan x="125.2">e</tspan><tspan x="133.6">c</tspan><tspan x="142.0">r</tspan><tspan x="150.4">e</tspan><tspan x="158.8">t</tspan><tspan x="167.2">s</tspan><tspan x="175.6">.</tspan><tspan x="184.0">g</tspan><tspan x="192.4">i</tspan><tspan x="200.8">t</tspan><tspan x="209.2">h</tspan><tspan x="217.6">u</tspan><tspan x="226.0">b</tspan></text>
+<text y="233.5" fill="#6e7781"><tspan x="251.2">c</tspan><tspan x="259.6">o</tspan><tspan x="268.0">m</tspan><tspan x="276.4">m</tspan><tspan x="284.8">a</tspan><tspan x="293.2">n</tspan><tspan x="301.6">d</tspan><tspan x="310.0">:</tspan><tspan x="326.8">g</tspan><tspan x="335.2">h</tspan><tspan x="352.0">a</tspan><tspan x="360.4">u</tspan><tspan x="368.8">t</tspan><tspan x="377.2">h</tspan><tspan x="394.0">t</tspan><tspan x="402.4">o</tspan><tspan x="410.8">k</tspan><tspan x="419.2">e</tspan><tspan x="427.6">n</tspan></text>
+<text y="233.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="233.5" fill="#0969da" font-weight="bold"><tspan x="545.2">現</tspan><tspan x="562.0">在</tspan><tspan x="578.8">の</tspan><tspan x="595.6">実</tspan><tspan x="612.4">体</tspan><tspan x="629.2">（</tspan><tspan x="646.0">s</tspan><tspan x="654.4">b</tspan><tspan x="662.8">x</tspan><tspan x="671.2">）</tspan></text>
+<text y="251.5" fill="#9a6700" font-weight="bold"><tspan x="24.4">!</tspan></text>
+<text y="251.5" fill="#1f2328"><tspan x="49.6">中</tspan><tspan x="116.8">w</tspan><tspan x="125.2">o</tspan><tspan x="133.6">r</tspan><tspan x="142.0">k</tspan><tspan x="150.4">s</tspan><tspan x="158.8">p</tspan><tspan x="167.2">a</tspan><tspan x="175.6">c</tspan><tspan x="184.0">e</tspan></text>
+<text y="251.5" fill="#6e7781"><tspan x="209.2">~</tspan><tspan x="217.6">/</tspan><tspan x="226.0">p</tspan><tspan x="234.4">r</tspan><tspan x="242.8">o</tspan><tspan x="251.2">j</tspan><tspan x="259.6">/</tspan><tspan x="268.0">w</tspan><tspan x="276.4">e</tspan><tspan x="284.8">b</tspan><tspan x="293.2">-</tspan><tspan x="301.6">a</tspan><tspan x="310.0">p</tspan><tspan x="318.4">p</tspan></text>
+<text y="251.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="251.5" fill="#1f2328"><tspan x="562.0">c</tspan><tspan x="570.4">o</tspan><tspan x="578.8">d</tspan><tspan x="587.2">e</tspan><tspan x="595.6">x</tspan></text>
+<text y="269.5" fill="#1f2328"><tspan x="49.6">低</tspan><tspan x="116.8">p</tspan><tspan x="125.2">o</tspan><tspan x="133.6">r</tspan><tspan x="142.0">t</tspan><tspan x="150.4">s</tspan><tspan x="158.8">[</tspan><tspan x="167.2">3</tspan><tspan x="175.6">0</tspan><tspan x="184.0">0</tspan><tspan x="192.4">0</tspan><tspan x="200.8">/</tspan><tspan x="209.2">t</tspan><tspan x="217.6">c</tspan><tspan x="226.0">p</tspan><tspan x="234.4">4</tspan><tspan x="242.8">]</tspan></text>
+<text y="269.5" fill="#6e7781"><tspan x="268.0">l</tspan><tspan x="276.4">o</tspan><tspan x="284.8">o</tspan><tspan x="293.2">p</tspan><tspan x="301.6">b</tspan><tspan x="310.0">a</tspan><tspan x="318.4">c</tspan><tspan x="326.8">k</tspan><tspan x="335.2">:</tspan><tspan x="343.6">4</tspan><tspan x="352.0">0</tspan><tspan x="360.4">0</tspan><tspan x="368.8">0</tspan><tspan x="385.6">-</tspan><tspan x="394.0">&gt;</tspan><tspan x="410.8">s</tspan><tspan x="419.2">a</tspan><tspan x="427.6">n</tspan><tspan x="436.0">d</tspan><tspan x="444.4">b</tspan><tspan x="452.8">o</tspan><tspan x="461.2">x</tspan><tspan x="469.6">:</tspan><tspan x="478.0">3</tspan><tspan x="486.4">0</tspan><tspan x="494.8">.</tspan><tspan x="503.2">.</tspan></text>
+<text y="269.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="287.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="287.5" fill="#0969da" font-weight="bold"><tspan x="545.2">ど</tspan><tspan x="562.0">う</tspan><tspan x="578.8">す</tspan><tspan x="595.6">れ</tspan><tspan x="612.4">ば</tspan><tspan x="629.2">よ</tspan><tspan x="646.0">い</tspan><tspan x="662.8">か</tspan></text>
+<text y="305.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="305.5" fill="#1f2328"><tspan x="562.0">a</tspan><tspan x="570.4">g</tspan><tspan x="578.8">e</tspan><tspan x="587.2">n</tspan><tspan x="595.6">t</tspan><tspan x="612.4">を</tspan><tspan x="629.2">変</tspan><tspan x="646.0">え</tspan><tspan x="662.8">た</tspan><tspan x="679.6">場</tspan><tspan x="696.4">合</tspan><tspan x="713.2">は</tspan><tspan x="730.0">、</tspan><tspan x="746.8">作</tspan><tspan x="763.6">り</tspan><tspan x="780.4">直</tspan><tspan x="797.2">し</tspan><tspan x="814.0">（</tspan><tspan x="830.8">s</tspan><tspan x="839.2">b</tspan><tspan x="847.6">x</tspan><tspan x="864.4">e</tspan><tspan x="872.8">n</tspan><tspan x="881.2">v</tspan><tspan x="898.0">r</tspan><tspan x="906.4">m</tspan><tspan x="923.2">→</tspan><tspan x="940.0">s</tspan><tspan x="948.4">b</tspan><tspan x="956.8">x</tspan><tspan x="973.6">e</tspan><tspan x="982.0">n</tspan><tspan x="990.4">v</tspan><tspan x="1007.2">c</tspan><tspan x="1015.6">r</tspan><tspan x="1024.0">e</tspan><tspan x="1032.4">a</tspan><tspan x="1040.8">t</tspan><tspan x="1049.2">e</tspan><tspan x="1057.6">）</tspan><tspan x="1074.4">で</tspan><tspan x="1091.2">反</tspan></text>
+<text y="323.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="323.5" fill="#1f2328"><tspan x="562.0">映</tspan><tspan x="578.8">さ</tspan><tspan x="595.6">れ</tspan><tspan x="612.4">ま</tspan><tspan x="629.2">す</tspan><tspan x="646.0">。</tspan></text>
+<text y="341.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="359.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="359.5" fill="#0969da" font-weight="bold"><tspan x="545.2">こ</tspan><tspan x="562.0">の</tspan><tspan x="578.8">ツ</tspan><tspan x="595.6">ー</tspan><tspan x="612.4">ル</tspan><tspan x="629.2">の</tspan><tspan x="646.0">判</tspan><tspan x="662.8">定</tspan><tspan x="679.6">（</tspan><tspan x="696.4">独</tspan><tspan x="713.2">自</tspan><tspan x="730.0">基</tspan><tspan x="746.8">準</tspan><tspan x="763.6">）</tspan></text>
+<text y="377.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="377.5" fill="#6e7781"><tspan x="562.0">危</tspan><tspan x="578.8">険</tspan><tspan x="595.6">度</tspan><tspan x="612.4">:</tspan></text>
+<text y="377.5" fill="#1f2328"><tspan x="629.2">中</tspan><tspan x="646.0">（</tspan><tspan x="662.8">M</tspan><tspan x="671.2">E</tspan><tspan x="679.6">D</tspan><tspan x="688.0">I</tspan><tspan x="696.4">U</tspan><tspan x="704.8">M</tspan><tspan x="713.2">）</tspan></text>
+<text y="395.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="395.5" fill="#1f2328"><tspan x="562.0">※</tspan><tspan x="578.8">危</tspan><tspan x="595.6">険</tspan><tspan x="612.4">度</tspan><tspan x="629.2">は</tspan><tspan x="646.0">、</tspan><tspan x="662.8">s</tspan><tspan x="671.2">a</tspan><tspan x="679.6">n</tspan><tspan x="688.0">d</tspan><tspan x="696.4">b</tspan><tspan x="704.8">o</tspan><tspan x="713.2">x</tspan><tspan x="730.0">の</tspan><tspan x="746.8">隔</tspan><tspan x="763.6">離</tspan><tspan x="780.4">境</tspan><tspan x="797.2">界</tspan><tspan x="814.0">（</tspan><tspan x="830.8">P</tspan><tspan x="839.2">C</tspan><tspan x="856.0">上</tspan><tspan x="872.8">で</tspan><tspan x="889.6">の</tspan><tspan x="906.4">実</tspan><tspan x="923.2">行</tspan><tspan x="940.0">・</tspan><tspan x="956.8">P</tspan><tspan x="965.2">C</tspan><tspan x="982.0">の</tspan><tspan x="998.8">フ</tspan><tspan x="1015.6">ァ</tspan><tspan x="1032.4">イ</tspan><tspan x="1049.2">ル</tspan><tspan x="1066.0">の</tspan><tspan x="1082.8">書</tspan><tspan x="1099.6">き</tspan></text>
+<text y="413.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="413.5" fill="#1f2328"><tspan x="562.0">換</tspan><tspan x="578.8">え</tspan><tspan x="595.6">・</tspan><tspan x="612.4">外</tspan><tspan x="629.2">部</tspan><tspan x="646.0">へ</tspan><tspan x="662.8">の</tspan><tspan x="679.6">公</tspan><tspan x="696.4">開</tspan><tspan x="713.2">・</tspan><tspan x="730.0">s</tspan><tspan x="738.4">a</tspan><tspan x="746.8">n</tspan><tspan x="755.2">d</tspan><tspan x="763.6">b</tspan><tspan x="772.0">o</tspan><tspan x="780.4">x</tspan><tspan x="797.2">削</tspan><tspan x="814.0">除</tspan><tspan x="830.8">後</tspan><tspan x="847.6">も</tspan><tspan x="864.4">残</tspan><tspan x="881.2">る</tspan><tspan x="898.0">も</tspan><tspan x="914.8">の</tspan><tspan x="931.6">）</tspan><tspan x="948.4">に</tspan><tspan x="965.2">基</tspan><tspan x="982.0">づ</tspan><tspan x="998.8">く</tspan><tspan x="1015.6">こ</tspan><tspan x="1032.4">の</tspan><tspan x="1049.2">ツ</tspan><tspan x="1066.0">ー</tspan><tspan x="1082.8">ル</tspan><tspan x="1099.6">独</tspan></text>
+<text y="431.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="431.5" fill="#1f2328"><tspan x="562.0">自</tspan><tspan x="578.8">の</tspan><tspan x="595.6">基</tspan><tspan x="612.4">準</tspan><tspan x="629.2">で</tspan><tspan x="646.0">、</tspan><tspan x="662.8">公</tspan><tspan x="679.6">式</tspan><tspan x="696.4">の</tspan><tspan x="713.2">評</tspan><tspan x="730.0">価</tspan><tspan x="746.8">で</tspan><tspan x="763.6">は</tspan><tspan x="780.4">あ</tspan><tspan x="797.2">り</tspan><tspan x="814.0">ま</tspan><tspan x="830.8">せ</tspan><tspan x="847.6">ん</tspan><tspan x="864.4">。</tspan></text>
+<text y="449.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="467.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="467.5" fill="#0969da" font-weight="bold"><tspan x="545.2">比</tspan><tspan x="562.0">較</tspan><tspan x="578.8">の</tspan><tspan x="595.6">根</tspan><tspan x="612.4">拠</tspan></text>
+<text y="485.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="485.5" fill="#1f2328"><tspan x="562.0">宣</tspan><tspan x="578.8">言</tspan><tspan x="595.6">:</tspan><tspan x="612.4">設</tspan><tspan x="629.2">定</tspan><tspan x="646.0">フ</tspan><tspan x="662.8">ァ</tspan><tspan x="679.6">イ</tspan><tspan x="696.4">ル</tspan><tspan x="713.2">の</tspan><tspan x="730.0">静</tspan><tspan x="746.8">的</tspan><tspan x="763.6">解</tspan><tspan x="780.4">析</tspan></text>
+<text y="503.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="503.5" fill="#1f2328"><tspan x="562.0">実</tspan><tspan x="578.8">体</tspan><tspan x="595.6">:</tspan><tspan x="612.4">s</tspan><tspan x="620.8">b</tspan><tspan x="629.2">x</tspan><tspan x="646.0">l</tspan><tspan x="654.4">s</tspan><tspan x="671.2">-</tspan><tspan x="679.6">-</tspan><tspan x="688.0">j</tspan><tspan x="696.4">s</tspan><tspan x="704.8">o</tspan><tspan x="713.2">n</tspan><tspan x="730.0">の</tspan><tspan x="746.8">出</tspan><tspan x="763.6">力</tspan><tspan x="780.4">（</tspan><tspan x="797.2">読</tspan><tspan x="814.0">み</tspan><tspan x="830.8">取</tspan><tspan x="847.6">り</tspan><tspan x="864.4">専</tspan><tspan x="881.2">用</tspan><tspan x="898.0">の</tspan><tspan x="914.8">コ</tspan><tspan x="931.6">マ</tspan><tspan x="948.4">ン</tspan><tspan x="965.2">ド</tspan><tspan x="982.0">）</tspan></text>
+<text y="521.5" fill="#6e7781"><tspan x="520.0">|</tspan></text>
+<text y="521.5" fill="#1f2328"><tspan x="562.0">関</tspan><tspan x="578.8">連</tspan><tspan x="595.6">す</tspan><tspan x="612.4">る</tspan><tspan x="629.2">設</tspan><tspan x="646.0">定</tspan><tspan x="662.8">:</tspan><tspan x="679.6">a</tspan><tspan x="688.0">g</tspan><tspan x="696.4">e</tspan><tspan x="704.8">n</tspan><tspan x="713.2">t</tspan><tspan x="721.6">（</tspan><tspan x="738.4">「</tspan><tspan x="755.2">3</tspan><tspan x="772.0">設</tspan><tspan x="788.8">定</tspan><tspan x="805.6">」</tspan><tspan x="822.4">で</tspan><tspan x="839.2">詳</tspan><tspan x="856.0">細</tspan><tspan x="872.8">を</tspan><tspan x="889.6">確</tspan><tspan x="906.4">認</tspan><tspan x="923.2">で</tspan><tspan x="940.0">き</tspan><tspan x="956.8">ま</tspan><tspan x="973.6">す</tspan><tspan x="990.4">）</tspan></text>
 <text y="539.5" fill="#0969da" font-weight="bold"><tspan x="24.4">j</tspan><tspan x="32.8">/</tspan><tspan x="41.2">k</tspan></text>
 <text y="539.5" fill="#6e7781"><tspan x="58.0">移</tspan><tspan x="74.8">動</tspan></text>
 <text y="539.5" fill="#0969da" font-weight="bold"><tspan x="116.8">e</tspan><tspan x="125.2">n</tspan><tspan x="133.6">t</tspan><tspan x="142.0">e</tspan><tspan x="150.4">r</tspan></text>

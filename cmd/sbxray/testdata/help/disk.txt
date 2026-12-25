@@ -1,0 +1,29 @@
+Usage: sbxray disk diagnose [flags]
+
+Diagnose how full a sandbox's own root filesystem is, read-only. Its size is
+fixed when the sandbox is created, so it can run out while the host has
+plenty of space. Inside a sandbox the guest's disks are measured with statfs;
+elsewhere they are unknown unless --snapshot gives values taken in the guest.
+Disks shared from the host are listed apart and never judged. Regenerable
+caches are suggested for cleanup. Nothing is deleted, stopped, or changed,
+and sbx is never run.
+
+Flags:
+  --text           Emit plain text (default)
+  --json           Emit JSON (no paths; --snapshot can read it back)
+  --snapshot FILE  Read values taken in a guest instead of measuring ('-' for
+                   stdin)
+  -h, --help       Show this help
+
+A snapshot is the --json output of this command, or the output of df -PkT and
+df -PiT run in the guest with LC_ALL=C.
+
+Examples:
+  sbxray disk diagnose
+  sbx exec <sandbox-name> sh -c 'export LC_ALL=C
+    df -PkT / /var/lib/docker; df -PiT / /var/lib/docker' > df.txt
+  sbxray disk diagnose --snapshot df.txt
+
+Run sbx exec yourself; it starts the sandbox if it is stopped.
+The diagnosis itself never changes the exit code.
+Exit codes: 0 ok, 2 usage or parse error.

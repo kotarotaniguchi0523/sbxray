@@ -1,0 +1,25 @@
+Usage: sbxray skills [list] [--json]
+       sbxray skills get <name> [--full]
+
+Print version-matched documentation and agent workflows embedded in this binary.
+
+Guides:
+  skills get core        Core agent workflow, exit codes, JSON IR fields, and
+                         rules (--full adds flag reference, JSON schema example,
+                         and troubleshooting)
+  skills get ci          CI and pull request gating with --fail-on, --redact,
+                         and --cloud
+  skills get live-drift  Read-only comparison against running sbx sandboxes with
+                         --live
+  skills get memory      Read-only memory pressure diagnosis across sandboxes
+                         with stop, limit-review, and disk cleanup candidates
+  skills get disk        Read-only diagnosis of a sandbox's own root disk (space
+                         and inodes), kept apart from the host's, with safe
+                         cleanup candidates
+
+Flags:
+  --json      List the guides, or report errors, as JSON
+  --full      Include full reference material (get only; core has it)
+  -h, --help  Show this help
+
+Exit codes: 0 ok, 2 usage or parse error.

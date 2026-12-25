@@ -20,7 +20,7 @@ func Write(w io.Writer, p *sbxenv.Plan) error {
 	p = model.ForTerminal(p)
 	b := &strings.Builder{}
 	idx := model.SourceIndex(p)
-	fmt.Fprintf(b, "sbxray — %s\n", "宣言の静的解析（稼働中 sandbox の状態ではない）")
+	fmt.Fprintf(b, "sbxray: %s\n", "宣言の静的解析（稼働中 sandbox の状態ではない）")
 	fmt.Fprintf(b, "対象 sbx: %s | 秘匿: %s | schemaVersion: %s\n", p.Meta.TargetSbxVersion, p.Meta.Redaction, p.Meta.SchemaVersion)
 	fmt.Fprintln(b, sbxenv.SummaryLine(p.Summary))
 	fmt.Fprintln(b, model.ArgsLine(p))
@@ -58,7 +58,7 @@ func Write(w io.Writer, p *sbxenv.Plan) error {
 
 	section(b, fmt.Sprintf("Coverage（解析範囲外 %d 件）", len(p.Coverage)))
 	for _, c := range p.Coverage {
-		fmt.Fprintf(b, "  [%s] %s — %s\n", c.Kind, c.Ref, c.Reason)
+		fmt.Fprintf(b, "  [%s] %s: %s\n", c.Kind, c.Ref, c.Reason)
 	}
 
 	section(b, "Items（実効値）")
@@ -95,6 +95,7 @@ func Write(w io.Writer, p *sbxenv.Plan) error {
 	return err
 }
 
+//declscope:shared // memory.go and disk.go head their sections the same way
 func section(b *strings.Builder, title string) {
 	fmt.Fprintf(b, "\n== %s ==\n", title)
 }

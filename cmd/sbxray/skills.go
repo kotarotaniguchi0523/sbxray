@@ -4,23 +4,28 @@ import (
 	"embed"
 	"fmt"
 	"io"
-	"slices"
 	"strings"
 )
 
 //go:embed skills/*.md
 var embeddedSkills embed.FS
 
+//declscope:shared // usage.go lists the guides
 type builtinSkill struct {
-	name     string
-	file     string
+	name string
+	//declscope:private
+	file string
+	//declscope:private
 	fullFile string
 }
 
+//declscope:shared // usage.go lists the guides
 var builtinSkills = []builtinSkill{
 	{name: "core", file: "skills/core.md", fullFile: "skills/core_full.md"},
 	{name: "ci", file: "skills/ci.md"},
 	{name: "live-drift", file: "skills/live-drift.md"},
+	{name: "memory", file: "skills/memory.md"},
+	{name: "disk", file: "skills/disk.md"},
 }
 
 // parseSkillDoc splits optional YAML frontmatter (--- ... ---) from a skill
@@ -43,55 +48,48 @@ func parseSkillDoc(raw string) (description, body string) {
 	return description, after
 }
 
-//declscope:shared // main.go prints this for `sbxray help skills` and `sbxray skills --help`.
-const skillsUsage = `Usage:
-  sbxray skills [list] [--json]
-  sbxray skills get <name> [--full]
+// description is the one in the guide's frontmatter.
+//
+//declscope:shared // usage.go lists the guides with it
+func (s builtinSkill) description() string {
+	raw, err := embeddedSkills.ReadFile(s.file)
+	if err != nil {
+		return ""
+	}
+	desc, _ := parseSkillDoc(string(raw))
+	return desc
+}
 
-Print version-matched documentation and agent workflows embedded in this binary.
+//declscope:shared // contract.go publishes them
+var skillsListFlags = append([]flagSpec{
+	boolean("--json", "List the guides, or report errors, as JSON", "一覧とエラーを JSON で出力"),
+}, helpFlags...)
 
-Commands:
-  list                List all built-in skills (default)
-  get <name>          Print a skill guide to stdout
-    --full            Include full reference material (supported by: core)
-
-Examples:
-  sbxray skills list
-  sbxray skills get core
-  sbxray skills get core --full
-  sbxray skills get ci
-  sbxray skills get live-drift
-`
+//declscope:shared // contract.go publishes them
+var skillsGetFlags = append([]flagSpec{
+	boolean("--json", "Report errors as JSON", "エラーを JSON で出力"),
+	boolean("--full", "Include full reference material (get only; core has it)", "全リファレンスも含める（`get` のみ。`core` にある）"),
+}, helpFlags...)
 
 //declscope:shared // main.go dispatches `sbxray skills ...` subcommands here.
 func runSkills(args []string, stdout, stderr io.Writer) int {
-	jsonMode := slices.Contains(args, "--json")
+	jsonMode := wantsJSON(skillsListFlags, args)
 	if len(args) > 0 && args[0] == "get" {
 		return runSkillsGet(args[1:], stdout, stderr, jsonMode)
 	}
-	args = slices.DeleteFunc(args, func(s string) bool { return s == "--json" })
-	if len(args) > 0 {
-		switch args[0] {
-		case "-h", "--help", "help":
-			fmt.Fprint(stdout, skillsUsage)
-			return exitOK
-		case "list":
-			if len(args) > 1 {
-				if args[1] == "--help" || args[1] == "-h" {
-					fmt.Fprint(stdout, skillsUsage)
-					return exitOK
-				}
-				if strings.HasPrefix(args[1], "-") {
-					return report(stderr, jsonMode, problem("unknown_flag", "unknown flag "+args[1], "sbxray skills list", args[1], []string{"--json", "--help"}))
-				}
-				return report(stderr, jsonMode, problem("usage", fmt.Sprintf("unexpected argument %q", args[1]), "sbxray skills list", args[1], []string{"--json", "--help"}))
-			}
-		default:
-			if strings.HasPrefix(args[0], "-") {
-				return report(stderr, jsonMode, problem("unknown_flag", "unknown flag "+args[0], "sbxray skills list", args[0], []string{"--json", "--help"}))
-			}
-			return report(stderr, jsonMode, problem("unknown_subcommand", fmt.Sprintf("unknown subcommand %q", args[0]), "sbxray skills list", args[0], []string{"list", "get", "help"}))
-		}
+	p, bad := parseFlags(skillsListFlags, args, "sbxray skills --help")
+	if bad != nil {
+		return report(stderr, jsonMode, bad)
+	}
+	if p.on("--help") || len(p.args) > 0 && p.args[0] == "help" {
+		fmt.Fprint(stdout, helpText("skills"))
+		return exitOK
+	}
+	if len(p.args) > 0 && p.args[0] != "list" {
+		return report(stderr, jsonMode, problem("unknown_subcommand", fmt.Sprintf("unknown subcommand %q", p.args[0]), "sbxray skills list", p.args[0], []string{"list", "get", "help"}))
+	}
+	if len(p.args) > 1 {
+		return report(stderr, jsonMode, problem("usage", fmt.Sprintf("unexpected argument %q", p.args[1]), "sbxray skills list", p.args[1], flagNames(skillsListFlags)))
 	}
 	type entry struct {
 		Name         string `json:"name"`
@@ -104,15 +102,10 @@ func runSkills(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout)
 	}
 	for _, s := range builtinSkills {
-		raw, err := embeddedSkills.ReadFile(s.file)
-		if err != nil {
-			return report(stderr, jsonMode, problem("load", err.Error(), "sbxray skills list", "", nil))
-		}
-		desc, _ := parseSkillDoc(string(raw))
 		if jsonMode {
-			entries = append(entries, entry{s.name, desc, s.fullFile != ""})
+			entries = append(entries, entry{s.name, s.description(), s.fullFile != ""})
 		} else {
-			fmt.Fprintf(stdout, "  %-12s %s\n", s.name, desc)
+			fmt.Fprintf(stdout, "  %-12s %s\n", s.name, s.description())
 		}
 	}
 	if jsonMode {
@@ -122,51 +115,42 @@ func runSkills(args []string, stdout, stderr io.Writer) int {
 }
 
 func runSkillsGet(args []string, stdout, stderr io.Writer, jsonMode bool) int {
-	var name string
-	var full bool
-	for _, a := range args {
-		switch a {
-		case "-h", "--help":
-			fmt.Fprint(stdout, skillsUsage)
-			return exitOK
-		case "--json":
-			continue
-		case "--full":
-			full = true
-		default:
-			if strings.HasPrefix(a, "-") {
-				return report(stderr, jsonMode, problem("unknown_flag", "unknown flag "+a, "sbxray skills get core --full", a, []string{"--full", "--help"}))
-			}
-			if name != "" {
-				return report(stderr, jsonMode, problem("usage", fmt.Sprintf("expected one skill name, got extra %q", a), "sbxray skills list", "", nil))
-			}
-			name = a
-		}
+	p, bad := parseFlags(skillsGetFlags, args, "sbxray skills --help")
+	if bad != nil {
+		return report(stderr, jsonMode, bad)
 	}
-	if name == "" {
+	if p.on("--help") {
+		fmt.Fprint(stdout, helpText("skills"))
+		return exitOK
+	}
+	if len(p.args) == 0 {
 		return report(stderr, jsonMode, problem("usage", "missing skill name", "sbxray skills list", "", nil))
 	}
+	if len(p.args) > 1 {
+		return report(stderr, jsonMode, problem("usage", fmt.Sprintf("expected one skill name, got extra %q", p.args[1]), "sbxray skills list", "", nil))
+	}
+	name, full := p.args[0], p.on("--full")
 	for _, s := range builtinSkills {
 		if s.name != name {
 			continue
-		}
-		if jsonMode {
-			return report(stderr, true, problem("unknown_flag", "unknown flag --json for skills get", "sbxray skills list --json", "", nil))
 		}
 		raw, err := embeddedSkills.ReadFile(s.file)
 		if err != nil {
 			return report(stderr, jsonMode, problem("load", err.Error(), "sbxray skills list", "", nil))
 		}
 		_, body := parseSkillDoc(string(raw))
-		fmt.Fprint(stdout, body)
 		if full && s.fullFile != "" {
 			extra, err := embeddedSkills.ReadFile(s.fullFile)
 			if err != nil {
 				return report(stderr, jsonMode, problem("load", err.Error(), "sbxray skills list", "", nil))
 			}
-			fmt.Fprintln(stdout)
-			fmt.Fprint(stdout, string(extra))
+			body += "\n" + string(extra)
 		}
+		guide, err := expandGuide(body)
+		if err != nil {
+			return report(stderr, jsonMode, problem("load", err.Error(), "sbxray skills list", "", nil))
+		}
+		fmt.Fprint(stdout, guide)
 		return exitOK
 	}
 	var names []string

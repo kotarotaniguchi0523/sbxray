@@ -59,6 +59,10 @@ type DiscoverRequest struct {
 	// Redaction is the plans' mode; under strict (or empty) the paths of
 	// a sandbox no file declares are hidden too.
 	Redaction sbxenv.Redaction
+	// ListOnly runs `sbx ls` alone, without the per-sandbox policy and
+	// secret listings or the MCP listing; comparisons then skip what those
+	// would have shown.
+	ListOnly bool
 }
 
 // Discover finds environment files in the working directory and next to
@@ -71,7 +75,10 @@ func Discover(ctx context.Context, req DiscoverRequest) ([]Target, Snapshot) {
 		show = func(s string) string { return s }
 	}
 	var snap Snapshot
-	if req.Runner != nil {
+	switch {
+	case req.Runner != nil && req.ListOnly:
+		snap = listSandboxes(ctx, req.Runner)
+	case req.Runner != nil:
 		snap = Collect(ctx, req.Runner)
 	}
 	dirs := []string{req.WorkDir}

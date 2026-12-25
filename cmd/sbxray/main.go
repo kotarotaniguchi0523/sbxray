@@ -15,11 +15,13 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/charmbracelet/x/term"
 
 	"github.com/kotarotaniguchi0523/sbxray/internal/live"
 	"github.com/kotarotaniguchi0523/sbxray/internal/loader"
+	"github.com/kotarotaniguchi0523/sbxray/internal/memory"
 	"github.com/kotarotaniguchi0523/sbxray/internal/render/jsonout"
 	"github.com/kotarotaniguchi0523/sbxray/internal/render/model"
 	"github.com/kotarotaniguchi0523/sbxray/internal/render/text"
@@ -32,35 +34,38 @@ import (
 //declscope:shared // describe reports the release version.
 var version = "dev"
 
-// Exit codes.
-//
-//declscope:shared // skills.go returns the same CLI exit codes.
-const (
-	exitOK    = 0
-	exitUsage = 2
-)
-
-const exitThreshold = 1
-
 func main() {
 	os.Exit(run(os.Args[1:], env{
 		stdin: os.Stdin, stdout: os.Stdout, stderr: os.Stderr,
 		getenv: os.Getenv, getwd: os.Getwd, home: os.UserHomeDir, sbx: live.ExecRunner{},
+		host: memory.ReadHost, now: time.Now,
 		isTTY: func() bool {
 			return term.IsTerminal(os.Stdin.Fd()) && term.IsTerminal(os.Stdout.Fd())
 		},
 	}))
 }
 
+//declscope:shared // memory.go and disk.go run their commands in the same environment
 type env struct {
+	// stdin feeds the TUI and a disk snapshot.
 	stdin          io.Reader
 	stdout, stderr io.Writer
-	getenv         func(string) string
 	getwd          func() (string, error)
-	home           func() (string, error)
-	isTTY          func() bool
 	// sbx runs read-only sbx commands for live data.
 	sbx live.Runner
+	// host reads the host's memory state; now is the clock.
+	host func() memory.Host
+	now  func() time.Time
+	// getenv reads TERM, and what tells a sandbox and its caches.
+	getenv func(string) string
+	// home is the home directory, read through homeDirs.
+	//
+	//declscope:private
+	home func() (string, error)
+	// isTTY decides whether the TUI starts.
+	//
+	//declscope:private
+	isTTY func() bool
 }
 
 type options struct {
@@ -84,180 +89,36 @@ type options struct {
 	version      bool
 }
 
-const usage = `Usage: sbxray [PATH...] [flags]
-       sbxray <command> [args]
-
-Statically resolves Docker Sandboxes environment files (sbxenv*.yaml) and local
-kits (./kits/*) offline, showing effective config, provenance, boundaries,
-diagnostics, and optional read-only drift against running sandboxes.
-
-Examples:
-  sbxray                                  Interactive TUI (auto-discovers files & sandboxes)
-  sbxray --json                           Structured, strictly redacted JSON output
-  sbxray base.sbxenv.yaml local.sbxenv.yaml --env-arg workspace=./app
-  sbxray . --text --fail-on=warning       CI gate (exit 1 on warnings or errors)
-  sbxray . --json --live                  Include read-only live sandbox drift
-
-Commands:
-  help [command]          Show help (e.g. 'sbxray help skills')
-  describe [command]      Print the CLI contract as JSON
-  skills [list] [--json]  List built-in agent skills embedded in this binary
-  skills get <name>       Print a built-in skill guide (e.g. 'core', 'ci', 'live-drift')
-
-For coding agents:
-  Always use --json (preferred) or --text instead of the interactive TUI.
-  Run 'sbxray skills get core' (or 'sbxray skills list') to read version-matched
-  instructions directly from this binary without searching the web.
-
-Output & mode flags (default: TUI on a TTY, otherwise --text):
-  --json                  Emit schemaVersion "1" JSON IR (strictly redacted)
-  --text                  Emit plain-text summary
-  --redact                Apply strict redaction to TUI / --text too
-  --fail-on LEVEL         Exit 1 when reached: none (default) | warning | error |
-                          critical | high | medium | low
-  --live                  Compare against running sbx sandboxes (read-only)
-  --offline               Never run sbx (default for explicit paths, --text, --json)
-
-sbx env create compatible flags:
-  --env-arg NAME=VALUE    Environment argument (repeatable; highest priority)
-  --env-args-file FILE    NAME=VALUE lines (repeatable; later files win)
-  --kit-arg [KIT.]NAME=VALUE  Override kit argument (repeatable)
-  --kit-args-file FILE    Kit argument lines (repeatable)
-  --name NAME             Override sandbox name
-  --clone[=true|false]    Override workspace.clone
-  --skip-host-commands    Treat lifecycle and local MCP commands as skipped
-  --cloud                 Validate for sbx --cloud
-  --ttl DURATION          Cloud expiration (with --cloud)
-  --on-timeout ACTION     Cloud expiration action (with --cloud)
-
-General flags:
-  --version               Print version, IR schema, and target sbx version
-  -h, --help              Show this help
-
-Pass '--' before a path if a filename matches a command (e.g. 'sbxray -- help').
-Exit codes: 0 ok, 1 --fail-on threshold reached, 2 usage or parse error.
-`
-
-func flagTakesValue(arg string) bool {
-	for _, f := range flags {
-		if f.Name == arg {
-			return f.Type == "string"
-		}
-	}
-	return false
-}
-func unknownFlag(arg string) error {
-	var names []string
-	for _, f := range flags {
-		names = append(names, f.Name)
-	}
-	return problem("unknown_flag", "unknown flag "+arg, "sbxray skills get core --full", arg, names)
-}
-
-func wantsJSON(args []string) bool {
-	enabled := false
-	for i := 0; i < len(args); i++ {
-		name, value, assigned := strings.Cut(args[i], "=")
-		switch {
-		case args[i] == "--":
-			return enabled
-		case name == "--json":
-			enabled = !assigned || strings.EqualFold(value, "true") || value == "1"
-		case flagTakesValue(name) && !assigned:
-			i++
-		}
-	}
-	return enabled
-}
 func parseArgs(args []string) (*options, error) {
-	o := &options{failOn: "none"}
-	for i := 0; i < len(args); i++ {
-		a := args[i]
-		if a == "--" {
-			o.paths = append(o.paths, args[i+1:]...)
-			break
-		}
-		if a == "-h" || a == "--help" {
-			o.help = true
-			continue
-		}
-		if !strings.HasPrefix(a, "--") || a == "-" {
-			if strings.HasPrefix(a, "-") && a != "-" {
-				return nil, unknownFlag(a)
-			}
-			o.paths = append(o.paths, a)
-			continue
-		}
-		name, val, hasVal := strings.Cut(a[2:], "=")
-		if flagTakesValue("--"+name) && !hasVal {
-			if i+1 >= len(args) {
-				return nil, fmt.Errorf("flag --%s needs a value", name)
-			}
-			i++
-			val = args[i]
-		}
-		boolVal := func() (bool, error) {
-			if !hasVal {
-				return true, nil
-			}
-			switch strings.ToLower(val) {
-			case "true", "1":
-				return true, nil
-			case "false", "0":
-				return false, nil
-			}
-			return false, fmt.Errorf("flag --%s expects true or false", name)
-		}
-		var err error
-		switch name {
-		case "env-arg":
-			o.envArgs = append(o.envArgs, val)
-		case "env-args-file":
-			o.envArgsFiles = append(o.envArgsFiles, val)
-		case "kit-arg":
-			o.kitArgs = append(o.kitArgs, val)
-		case "kit-args-file":
-			o.kitArgsFiles = append(o.kitArgsFiles, val)
-		case "name":
-			o.name = val
-		case "ttl":
-			o.ttl = val
-		case "on-timeout":
-			o.onTimeout = val
-		case "fail-on":
-			o.failOn = val
-		case "clone":
-			var b bool
-			b, err = boolVal()
-			o.clone = &b
-		case "skip-host-commands":
-			o.skipHost, err = boolVal()
-		case "cloud":
-			o.cloud, err = boolVal()
-		case "text":
-			o.text, err = boolVal()
-		case "json":
-			o.json, err = boolVal()
-		case "redact":
-			o.redact, err = boolVal()
-		case "live":
-			o.live, err = boolVal()
-		case "offline":
-			o.offline, err = boolVal()
-		case "version":
-			o.version = true
-		default:
-			return nil, unknownFlag("--" + name)
-		}
-		if err != nil {
-			return nil, err
-		}
+	p, bad := parseFlags(flags, args, "sbxray skills get core --full")
+	if bad != nil {
+		return nil, bad
+	}
+	o := &options{
+		paths:   p.args,
+		envArgs: p.all("--env-arg"), envArgsFiles: p.all("--env-args-file"),
+		kitArgs: p.all("--kit-arg"), kitArgsFiles: p.all("--kit-args-file"),
+		skipHost: p.on("--skip-host-commands"), cloud: p.on("--cloud"),
+		text: p.on("--text"), json: p.on("--json"), redact: p.on("--redact"),
+		live: p.on("--live"), offline: p.on("--offline"),
+		help: p.on("--help"), version: p.on("--version"),
+		failOn: "none",
+	}
+	o.name, _ = p.last("--name")
+	o.ttl, _ = p.last("--ttl")
+	o.onTimeout, _ = p.last("--on-timeout")
+	if level, ok := p.last("--fail-on"); ok {
+		o.failOn = level
+	}
+	if _, ok := p.last("--clone"); ok {
+		clone := p.on("--clone")
+		o.clone = &clone
 	}
 	switch o.failOn {
 	case "none", "warning", "error":
 	default:
 		if sbxenv.Severity(o.failOn).Rank() == 0 {
-			return nil, problem("invalid_value", "--fail-on must be none, warning, error, critical, high, medium, or low", "sbxray skills get core --full", o.failOn, failOnValues)
+			return nil, problem("invalid_value", "--fail-on must be one of "+strings.Join(failOnValues, ", "), "sbxray skills get core --full", o.failOn, failOnValues)
 		}
 	}
 	if o.text && o.json {
@@ -275,18 +136,13 @@ func run(args []string, e env) int {
 		case "describe":
 			return runDescribe(args[1:], e.stdout, e.stderr)
 		case "help":
-			if len(args) > 1 && args[1] == "describe" {
-				fmt.Fprint(e.stdout, describeUsage)
-				return exitOK
-			}
-			if len(args) > 1 && args[1] == "skills" {
-				fmt.Fprint(e.stdout, skillsUsage)
-				return exitOK
-			}
-			fmt.Fprint(e.stdout, usage)
-			return exitOK
+			return runHelp(args[1:], e.stdout, e.stderr)
 		case "skills":
 			return runSkills(args[1:], e.stdout, e.stderr)
+		case "memory":
+			return runMemory(args[1:], e)
+		case "disk":
+			return runDisk(args[1:], e)
 		}
 	}
 	o, err := parseArgs(args)
@@ -295,10 +151,10 @@ func run(args []string, e env) int {
 		if !ok {
 			detail = problem("usage", err.Error(), "sbxray skills get core --full", "", nil)
 		}
-		return report(e.stderr, wantsJSON(args), detail)
+		return report(e.stderr, wantsJSON(flags, args), detail)
 	}
 	if o.help {
-		fmt.Fprint(e.stdout, usage)
+		fmt.Fprint(e.stdout, helpText("help"))
 		return exitOK
 	}
 	if o.version {
@@ -309,13 +165,7 @@ func run(args []string, e env) int {
 	if err != nil {
 		return report(e.stderr, o.json, problem("resolve", "cannot determine the working directory", "sbxray skills get core --full", "", nil))
 	}
-	home, _ := e.home()
-	var homeAliases []string
-	if home != "" {
-		if resolved, err := filepath.EvalSymlinks(home); err == nil && resolved != home {
-			homeAliases = append(homeAliases, resolved)
-		}
-	}
+	home, homeAliases := homeDirs(e)
 	atHome := func(s string) string { return sbxenv.ShortenHome(s, home, homeAliases...) }
 	shorten := func(s string) string { return model.EscapeControl(atHome(s)) }
 	mode := "text"
@@ -331,26 +181,7 @@ func run(args []string, e env) int {
 	if o.json || o.redact {
 		redaction = sbxenv.RedactStrict
 	}
-	resolve := func(req loader.Request) (*sbxenv.Plan, error) {
-		// Errors name a file the way the plan does: by its name only under
-		// strict redaction, else with $HOME shortened before it is quoted.
-		req.Show = atHome
-		if redaction.Strict() {
-			req.Show = sbxenv.RedactFile
-		}
-		res, err := loader.Load(req)
-		if err != nil {
-			return nil, err
-		}
-		return sbxenv.Resolve(res.Layers, sbxenv.ResolveOptions{
-			ProjectDir: res.ProjectDir, HomeDir: home, HomeAliases: homeAliases,
-			EnvArgsFiles: res.EnvArgsFiles, EnvArgs: o.envArgs,
-			KitArgsFiles: res.KitArgsFiles, KitArgs: o.kitArgs,
-			Name: o.name, Clone: o.clone, SkipHostCommands: o.skipHost,
-			Cloud: o.cloud, TTL: o.ttl, OnTimeout: o.onTimeout,
-			Kits: loader.FSKits{}, Redaction: redaction,
-		})
-	}
+	resolve := planResolver(o, home, homeAliases, redaction)
 	// Without paths in a terminal, discover sandboxes and files and let the
 	// person switch between them.
 	if len(o.paths) == 0 && mode == "tui" && !o.offline {
@@ -523,4 +354,49 @@ func writeJSONWithLive(w io.Writer, plan *sbxenv.Plan, t *live.Target) error {
 	// As jsonout does: <redacted> and -> stay as written, not \u003c...
 	enc.SetEscapeHTML(false)
 	return enc.Encode(doc)
+}
+
+// homeDirs is the home directory and, when it is a symbolic link, the
+// directory it resolves to, so both are shortened to ~.
+//
+//declscope:shared // memory.go shortens and resolves paths the same way run does; disk.go finds caches under it
+func homeDirs(e env) (string, []string) {
+	home, _ := e.home()
+	var aliases []string
+	if home != "" {
+		if resolved, err := filepath.EvalSymlinks(home); err == nil && resolved != home {
+			aliases = append(aliases, resolved)
+		}
+	}
+	return home, aliases
+}
+
+// planResolver resolves environment files into a plan with the options
+// given on the command line; nil means none were given.
+//
+//declscope:shared // memory.go resolves the files it diagnoses the same way run does
+func planResolver(o *options, home string, homeAliases []string, redaction sbxenv.Redaction) func(loader.Request) (*sbxenv.Plan, error) {
+	if o == nil {
+		o = &options{}
+	}
+	return func(req loader.Request) (*sbxenv.Plan, error) {
+		// Errors name a file the way the plan does: by its name only under
+		// strict redaction, else with $HOME shortened before it is quoted.
+		req.Show = func(s string) string { return sbxenv.ShortenHome(s, home, homeAliases...) }
+		if redaction.Strict() {
+			req.Show = sbxenv.RedactFile
+		}
+		res, err := loader.Load(req)
+		if err != nil {
+			return nil, err
+		}
+		return sbxenv.Resolve(res.Layers, sbxenv.ResolveOptions{
+			ProjectDir: res.ProjectDir, HomeDir: home, HomeAliases: homeAliases,
+			EnvArgsFiles: res.EnvArgsFiles, EnvArgs: o.envArgs,
+			KitArgsFiles: res.KitArgsFiles, KitArgs: o.kitArgs,
+			Name: o.name, Clone: o.clone, SkipHostCommands: o.skipHost,
+			Cloud: o.cloud, TTL: o.ttl, OnTimeout: o.onTimeout,
+			Kits: loader.FSKits{}, Redaction: redaction,
+		})
+	}
 }

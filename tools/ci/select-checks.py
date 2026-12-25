@@ -24,14 +24,18 @@ def checks(path):
         return {"nix"}
     if path == "tools/ci/mise-lock.sh":
         return {"lock"}
-    if path in {"README.md", "LICENSE", ".goreleaser.yaml"}:
+    if path == "README.md":
+        return {"snapshot", "test"}
+    if path in {"README.ja.md", "DESIGN.md", "AGENTS.md"} or path.startswith(("skills/", "docs/images/")):
+        return {"test"}  # cmd/sbxray checks their commands, layout, and generated blocks
+    if path in {"LICENSE", ".goreleaser.yaml"}:
         return {"snapshot"}
     if path.startswith(".github/actions/"):
         return ALL
     if path.startswith(".github/workflows/"):
         return {"workflows"}
-    if path in {"DESIGN.md", "AGENTS.md", "CLAUDE.md", "README.ja.md", "PRODUCT.md", "CHANGELOG.md",
-                "release-please-config.json", ".release-please-manifest.json"} or path.startswith(("skills/", "docs/", ".claude/", ".impeccable/")):
+    if path in {"CLAUDE.md", "PRODUCT.md", "CHANGELOG.md",
+                "release-please-config.json", ".release-please-manifest.json"} or path.startswith(("docs/", ".claude/", ".impeccable/")):
         return set()
     return ALL
 

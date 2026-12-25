@@ -10,10 +10,9 @@ description: Core agent workflow, exit codes, JSON IR fields, and rules (--full 
 
 1. **Always use `--json` (preferred) or `--text`**. Never launch the interactive TUI (no-arg TTY mode).
 2. **Never run mutating `sbx` commands** when using `sbxray` for inspection. `sbxray --live` only runs read-only list commands (`--json --no-input`) and never reads secret values.
-3. **Trust exit codes**:
-   - `0`: success (threshold not reached)
-   - `1`: `--fail-on` threshold reached
-   - `2`: invalid arguments, missing file, or YAML parse error
+3. **Trust exit codes** (listed below).
+
+::exit-codes
 
 ## Standard Inspection Loop
 
@@ -41,14 +40,14 @@ Key top-level fields in `schemaVersion: "1"`:
 - `summary`: counts (`hostExec`, `hostPersistent`, `rwMounts`, `egressAllows`, `errors`, `warnings`)
 - `diagnostics[]`: `level` (`error` | `warning` | `info`), `code`, `message`, `origin`
 - `items[]`: resolved effective settings with `id`, `value`, `severity`, `badges`, `origins[]`, `history[]`
+- `boundaries`: IDs of the `items[]` at each security boundary
 - `coverage[]`: items outside static analysis (remote OCI kits, `:dev` templates, host-wide policies, unknown capabilities). Always mention these as unverified scope — never report a config as "completely safe".
 - `live` (only with `--live`): `state`, `sandbox`, `drift[]`, `checked[]`, `skipped[]`, `problem`
 
 ## Need More Detail?
 
-- Full flag reference, JSON structure & troubleshooting: `sbxray skills get core --full`
-- CI gating patterns: `sbxray skills get ci`
-- Live drift comparison: `sbxray skills get live-drift`
-- List all built-in skills: `sbxray skills list`
+- Full flag reference & troubleshooting: `sbxray skills get core --full`
+
+::guides
 
 Use `sbxray describe [command]` for the CLI contract and `sbxray skills list --json` for the skill catalog.

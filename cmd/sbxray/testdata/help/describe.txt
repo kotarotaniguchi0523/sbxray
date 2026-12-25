@@ -1,0 +1,9 @@
+Usage: sbxray describe [command] [--json]
+
+Print the CLI contract, or one command of it, as JSON.
+
+Flags:
+  --json      Emit JSON (always the case; also for errors)
+  -h, --help  Show this help
+
+Exit codes: 0 ok, 2 usage or parse error.
