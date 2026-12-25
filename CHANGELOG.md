@@ -1,0 +1,23 @@
+# Changelog
+
+## [0.3.0](https://github.com/kotarotaniguchi0523/sbxray/compare/v0.2.1...v0.3.0) (2026-12-03)
+
+
+### 新機能
+
+* add AI-friendly help, embedded skills, and bilingual README ([#10](https://github.com/kotarotaniguchi0523/sbxray/issues/10)) ([5c40c52](https://github.com/kotarotaniguchi0523/sbxray/commit/5c40c52838eec3d1fa359b07f037ff919a84dc6f))
+* hide host paths under strict redaction ([#18](https://github.com/kotarotaniguchi0523/sbxray/issues/18)) ([35a0332](https://github.com/kotarotaniguchi0523/sbxray/commit/35a0332c37eed80a9892fdd42b3155181d425d52))
+* **tui:** redesign the TUI as a declaration under inspection ([#13](https://github.com/kotarotaniguchi0523/sbxray/issues/13)) ([0d99531](https://github.com/kotarotaniguchi0523/sbxray/commit/0d99531bfb9d311cb1abb5bcbc5d776d40d2e631))
+
+
+### ドキュメント
+
+* replace ASCII preview with redacted TUI screenshots ([#12](https://github.com/kotarotaniguchi0523/sbxray/issues/12)) ([f0287b1](https://github.com/kotarotaniguchi0523/sbxray/commit/f0287b1b33fb93b1b264f19a1d5a7c27f8da1dd7))
+* update AGENTS.md with CLI, skills, and CI check rules ([#11](https://github.com/kotarotaniguchi0523/sbxray/issues/11)) ([ef06d2d](https://github.com/kotarotaniguchi0523/sbxray/commit/ef06d2d3f1972bd5b488186de28e113c8c3302c0))
+
+
+### その他
+
+* adopt declscope and clear every finding in code ([#8](https://github.com/kotarotaniguchi0523/sbxray/issues/8)) ([f615481](https://github.com/kotarotaniguchi0523/sbxray/commit/f615481d11039cf44f0625e89c8ef35040572e05))
+* open release pull requests with release-please ([#16](https://github.com/kotarotaniguchi0523/sbxray/issues/16)) ([387fdb5](https://github.com/kotarotaniguchi0523/sbxray/commit/387fdb508c81f26d4b61fedba7c937038d134333))
+* select pull request checks by changed inputs ([#9](https://github.com/kotarotaniguchi0523/sbxray/issues/9)) ([509c806](https://github.com/kotarotaniguchi0523/sbxray/commit/509c806a34529a1a08b23ca5cf4451111de26dfc))

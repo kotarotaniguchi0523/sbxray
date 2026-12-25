@@ -41,7 +41,7 @@ jobs:
         with:
           fetch-depth: 0 # the changelog needs the previous tag
           persist-credentials: false
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.11.8
           install_args: go goreleaser go:github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod
@@ -67,7 +67,7 @@ jobs:
       id-token: write # sign keylessly with this workflow's identity
       attestations: write # attest build provenance of every archive
     steps:
-      - uses: jdx/packslip@9d5b1c469ba90d26b6dbd0a0162e84a95da524d5 # v1.11.5
+      - uses: jdx/packslip@0143771ed20a611e46ce3df90b8a60655a75af0b # v1.12.2
         id: packslip
         with:
           # Not the source archive: it has no executable to record.

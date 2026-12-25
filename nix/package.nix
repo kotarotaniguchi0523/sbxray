@@ -8,20 +8,20 @@
   version,
 }:
 let
-  # go.mod asks for Go 1.27.4 and the build keeps GOTOOLCHAIN=local, so an
+  # go.mod asks for Go 1.27.5 and the build keeps GOTOOLCHAIN=local, so an
   # older nixpkgs Go would refuse the module. Until the pinned nixpkgs ships
-  # 1.27.4, build that release from Google's source archive (the hash
-  # matches https://dl.google.com/go/go1.27.4.src.tar.gz.sha256). Once
+  # 1.27.5, build that release from Google's source archive (the hash
+  # matches https://dl.google.com/go/go1.27.5.src.tar.gz.sha256). Once
   # nixpkgs catches up, this falls back to its own Go.
   go =
-    if lib.versionAtLeast go_1_27.version "1.27.4" then
+    if lib.versionAtLeast go_1_27.version "1.27.5" then
       go_1_27
     else
       go_1_27.overrideAttrs {
-        version = "1.27.4";
+        version = "1.27.5";
         src = fetchurl {
-          url = "https://dl.google.com/go/go1.27.4.src.tar.gz";
-          hash = "sha256-c8+4VxrsDAEXdofbhxY9Rqog6XeWcncokaoXZU2aYJk=";
+          url = "https://dl.google.com/go/go1.27.5.src.tar.gz";
+          hash = "sha256-cri6xmlmaxpycG8HA7q/iTbzFhg6/UzcR5rbKlmzR3k=";
         };
       };
 in
