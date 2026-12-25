@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/kotarotaniguchi0523/sbxray/compare/v0.3.1...v0.4.0) (2026-12-25)
+
+
+### 新機能
+
+* diagnose sandbox memory pressure and guest disk space ([#29](https://github.com/kotarotaniguchi0523/sbxray/issues/29)) ([5d5206a](https://github.com/kotarotaniguchi0523/sbxray/commit/5d5206a7c78c215de1825f7216f429303e377b0f))
+
+
+### その他
+
+* redraw every copied fact from code and allowlist what may run ([#31](https://github.com/kotarotaniguchi0523/sbxray/issues/31)) ([6a5f835](https://github.com/kotarotaniguchi0523/sbxray/commit/6a5f83502725a1fe86892c4512acfe4536eb8c6e))
+
 ## [0.3.1](https://github.com/kotarotaniguchi0523/sbxray/compare/v0.3.0...v0.3.1) (2026-12-25)
 
 
