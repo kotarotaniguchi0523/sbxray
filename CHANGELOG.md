@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.1](https://github.com/kotarotaniguchi0523/sbxray/compare/v0.3.0...v0.3.1) (2026-12-25)
+
+
+### 修正
+
+* **deps:** update go modules ([#22](https://github.com/kotarotaniguchi0523/sbxray/issues/22)) ([beee245](https://github.com/kotarotaniguchi0523/sbxray/commit/beee24522b5697011ed28071372de1780d72fed3))
+
+
+### その他
+
+* bump declscope to 0.28.0 and install its skills ([#25](https://github.com/kotarotaniguchi0523/sbxray/issues/25)) ([2fc7ae7](https://github.com/kotarotaniguchi0523/sbxray/commit/2fc7ae71485b6e6d1fe363c93f0e41f9d8ab736a))
+* credit outside contributors in release notes and the changelog ([#28](https://github.com/kotarotaniguchi0523/sbxray/issues/28)) ([1dd3358](https://github.com/kotarotaniguchi0523/sbxray/commit/1dd3358f93d6c303e140f78bfd0a2e89f15e5e26))
+
 ## [0.3.0](https://github.com/kotarotaniguchi0523/sbxray/compare/v0.2.1...v0.3.0) (2026-12-03)
 
 
