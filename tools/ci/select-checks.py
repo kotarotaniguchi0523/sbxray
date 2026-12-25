@@ -1,4 +1,6 @@
-"""Select CI checks from the complete PR diff. Unknown inputs run every check."""
+"""Select CI checks from the complete PR diff. Unknown inputs run every check.
+
+The tests always run: internal/rules checks every tracked file."""
 
 import os
 import subprocess
@@ -49,7 +51,7 @@ def main():
             stdout=subprocess.PIPE,
         )
         if diff.returncode == 0:
-            selected = set()
+            selected = {"test"}
             for path in diff.stdout.split(b"\0"):
                 if path:
                     selected.update(checks(os.fsdecode(path)))

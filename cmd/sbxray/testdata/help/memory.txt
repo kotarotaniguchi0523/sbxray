@@ -8,6 +8,14 @@ listings do not report and is shown as unknown. With --live it suggests
 sandboxes to stop and, separately, stopped sandboxes to clean up for disk.
 Nothing is stopped, removed, or changed.
 
+Examples:
+  # Environment files here and the host only (sbx is not run)
+  sbxray memory diagnose
+  # Also read existing sandboxes (runs only sbx ls)
+  sbxray memory diagnose --live
+  # Strictly redacted JSON
+  sbxray memory diagnose --json --live
+
 Flags:
   --text      Emit plain text (default)
   --json      Emit JSON (strictly redacted)

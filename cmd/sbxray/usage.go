@@ -33,13 +33,6 @@ var prose = map[string]helpProse{
 		intro: `Statically resolves Docker Sandboxes environment files (sbxenv*.yaml) and local
 kits (./kits/*) offline, showing effective config, provenance, boundaries,
 diagnostics, and optional read-only drift against running sandboxes.
-
-Examples:
-  sbxray                             Interactive TUI (finds files & sandboxes)
-  sbxray --json                      Structured, strictly redacted JSON output
-  sbxray base.sbxenv.yaml local.sbxenv.yaml --env-arg workspace=./app
-  sbxray . --text --fail-on=warning  CI gate (exit 1 on warnings or errors)
-  sbxray . --json --live             Include read-only live sandbox drift
 `,
 		outro: `For coding agents:
   Always use --json (preferred) or --text instead of the interactive TUI.
@@ -81,13 +74,6 @@ and sbx is never run.
 `,
 		outro: `A snapshot is the --json output of this command, or the output of df -PkT and
 df -PiT run in the guest with LC_ALL=C.
-
-Examples:
-  sbxray disk diagnose
-  sbx exec <sandbox-name> sh -c 'export LC_ALL=C
-    df -PkT / /var/lib/docker; df -PiT / /var/lib/docker' > df.txt
-  sbxray disk diagnose --snapshot df.txt
-
 Run sbx exec yourself; it starts the sandbox if it is stopped.
 The diagnosis itself never changes the exit code.
 `,
@@ -103,6 +89,7 @@ func helpText(topic string) string {
 	p := prose[topic]
 	if topic == "help" {
 		b.WriteString("Usage: sbxray [PATH...] [flags]\n       sbxray <command> [args]\n\n" + p.intro)
+		b.WriteString(exampleHelp(topic))
 		var rows []helpRow
 		for _, c := range leafCommands() {
 			rows = append(rows, helpRow{strings.TrimPrefix(c.Usage, "sbxray "), c.Description})
@@ -123,7 +110,7 @@ func helpText(topic string) string {
 		for i, l := range leaves {
 			b.WriteString([]string{"Usage: ", "       "}[min(i, 1)] + l.Usage + "\n")
 		}
-		b.WriteString("\n" + p.intro)
+		b.WriteString("\n" + p.intro + exampleHelp(topic))
 		if topic == "skills" {
 			var rows []helpRow
 			for _, s := range builtinSkills {

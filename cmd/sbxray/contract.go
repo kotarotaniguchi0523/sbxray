@@ -117,9 +117,9 @@ var exitCodes = []struct {
 	code   int
 	en, ja string
 }{
-	{exitOK, "ok", "正常"},
-	{exitThreshold, "--fail-on threshold reached", "`--fail-on` の基準に到達"},
-	{exitUsage, "usage or parse error", "引数の誤りか解析の失敗"},
+	{code: exitOK, en: "ok", ja: "正常"},
+	{code: exitThreshold, en: "--fail-on threshold reached", ja: "`--fail-on` の基準に到達"},
+	{code: exitUsage, en: "usage or parse error", ja: "引数の誤りか解析の失敗"},
 }
 
 //declscope:shared // memory.go, disk.go, describe.go, and skills.go declare flags with it

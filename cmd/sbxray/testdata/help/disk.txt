@@ -8,6 +8,14 @@ Disks shared from the host are listed apart and never judged. Regenerable
 caches are suggested for cleanup. Nothing is deleted, stopped, or changed,
 and sbx is never run.
 
+Examples:
+  # Inside the sandbox: measure it
+  sbxray disk diagnose
+  # On the host: snapshot it (sbx exec starts a stopped sandbox), then read that
+  sbx exec <sandbox-name> sh -c 'export LC_ALL=C
+    df -PkT / /var/lib/docker; df -PiT / /var/lib/docker' > df.txt
+  sbxray disk diagnose --snapshot df.txt
+
 Flags:
   --text           Emit plain text (default)
   --json           Emit JSON (no paths; --snapshot can read it back)
@@ -17,13 +25,6 @@ Flags:
 
 A snapshot is the --json output of this command, or the output of df -PkT and
 df -PiT run in the guest with LC_ALL=C.
-
-Examples:
-  sbxray disk diagnose
-  sbx exec <sandbox-name> sh -c 'export LC_ALL=C
-    df -PkT / /var/lib/docker; df -PiT / /var/lib/docker' > df.txt
-  sbxray disk diagnose --snapshot df.txt
-
 Run sbx exec yourself; it starts the sandbox if it is stopped.
 The diagnosis itself never changes the exit code.
 Exit codes: 0 ok, 2 usage or parse error.

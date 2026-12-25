@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/kotarotaniguchi0523/sbxray/internal/live"
 )
 
 // Documents embed components, each drawn by the code that owns the
@@ -25,6 +27,14 @@ var components = map[string]component{
 	"flags":      flagsComponent,
 	"commands":   commandsComponent,
 	"exit-codes": exitCodesComponent,
+	"examples":   examplesComponent,
+	"sbx-commands": func(_ map[string]string, ja bool) (string, error) {
+		var rows [][2]string
+		for _, c := range live.Commands {
+			rows = append(rows, [2]string{"`sbx " + strings.Join(c.Args, " ") + "`", pick(ja, c.En, c.Ja)})
+		}
+		return table(pick(ja, "Command", "コマンド"), rows, ja), nil
+	},
 	"guides": func(map[string]string, bool) (string, error) {
 		out := ""
 		for _, s := range builtinSkills {
@@ -94,7 +104,7 @@ func table(first string, rows [][2]string, ja bool) string {
 	return out
 }
 
-//declscope:shared(test) // docs_test.go chooses the language of its components with it
+//declscope:shared // examples.go and docs_test.go choose the language of their components with it
 func pick(ja bool, en, japanese string) string {
 	if ja {
 		return japanese

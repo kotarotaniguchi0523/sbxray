@@ -9,9 +9,14 @@ sandbox を起動する前に、最終設定・セキュリティ境界・出典
 
 [![CI](https://img.shields.io/github/actions/workflow/status/kotarotaniguchi0523/sbxray/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/kotarotaniguchi0523/sbxray/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/kotarotaniguchi0523/sbxray?style=flat-square)](https://github.com/kotarotaniguchi0523/sbxray/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+
+<!-- ::badges -->
+
 [![Go](https://img.shields.io/badge/Go-1.27.5-00ADD8?style=flat-square&logo=go&logoColor=white)](go.mod)
 [![Target sbx](https://img.shields.io/badge/sbx-v0.54.0-2496ED?style=flat-square&logo=docker&logoColor=white)](.github/sbx-version)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+
+<!-- ::end -->
 
 </div>
 
@@ -43,7 +48,7 @@ sandbox を起動する前に、最終設定・セキュリティ境界・出典
 <!-- ::end -->
 
 > [!NOTE]
-> **`sbx` v0.54.0** を前提としています（[`.github/sbx-version`](.github/sbx-version)）。静的解析の範囲外（リモート kit、`:dev` テンプレート、ホスト共通ポリシー、未知の capability）は `--text` / `--json` の **Coverage** に毎回出力されます。TUI では、ファイルが指しているもの（リモート kit、`:dev` テンプレート、未知の capability）を `4 ファイル` に `未展開` として表示し、どの実行にも共通する前提（ホスト共通ポリシー、組み込みのエージェント、保存済みのシークレット）はヘルプ（`?`）で説明します。
+> 静的解析の範囲外（リモート kit、`:dev` テンプレート、ホスト共通ポリシー、未知の capability）は `--text` / `--json` の **Coverage** に毎回出力されます。TUI では、ファイルが指しているもの（リモート kit、`:dev` テンプレート、未知の capability）を `4 ファイル` に `未展開` として表示し、どの実行にも共通する前提（ホスト共通ポリシー、組み込みのエージェント、保存済みのシークレット）はヘルプ（`?`）で説明します。
 
 ## インストール
 
@@ -75,19 +80,26 @@ macOS・Windows（`amd64` / `arm64`）向けの `tar.gz` アーカイブは [Git
 
 パスとフラグは `sbx env create` と同じ形式です。ディレクトリを渡すと `<dir>/sbxenv.yaml` を読み込み、右に並べたファイルほど優先されます。
 
+<!-- ::examples{command="help"} -->
+
 ```sh
-# 対話 TUI を起動（./sbxenv.yaml・~/.sbxenv.yaml と稼働中 sandbox を自動検出）
+# 対話 TUI（./sbxenv.yaml、~/.sbxenv.yaml、稼働中の sandbox を自動で探す）
 sbxray
 
-# 複数ファイルを重ねて解析（右が優先）
+# 複数のファイルを重ねる（右が優先）
 sbxray base.sbxenv.yaml local.sbxenv.yaml --env-arg workspace=./app
 
-# CI 向け: 警告かエラーがあれば終了コード 1
+# CI ゲート：警告かエラーがあれば終了コード 1
 sbxray . --text --fail-on=warning
 
-# 値を厳しく伏せた JSON IR を出力
+# 値を厳しく伏せた JSON
 sbxray . --json > plan.json
+
+# 稼働中の sandbox とのズレも含める（読み取り専用）
+sbxray . --json --live
 ```
+
+<!-- ::end -->
 
 <!-- ::flags -->
 
@@ -171,23 +183,40 @@ sbxray . --json > plan.json
 
 ## 稼働中 sandbox との比較と値の伏せ方
 
-- 読み取り専用のライブ比較: 引数なしで端末実行（または `--live` 指定）すると、読み取り専用の `sbx` コマンド（`ls` / `policy ls` / `secret ls` / `mcp ls` + `--json --no-input`）で実体を取得し、エージェント・マウント・ポート・通信ポリシー・シークレット登録・MCP のズレを表示します。シークレットの値は一切読み取りません。
+- 読み取り専用のライブ比較: 引数なしで端末実行（または `--live` 指定）すると、下の表にある読み取り専用の `sbx` コマンドだけを `--json --no-input` 付きで実行して実体を取得し、エージェント・マウント・ポート・通信ポリシー・シークレット登録・MCP のズレを表示します。シークレットの値は一切読み取りません。
 - 厳格な値の伏せ方: シークレットの値や URL 埋め込み認証情報は全モードで出力しません。`--json` と `--redact` では env 値・引数（展開先を含む）・コマンド本文・`op://` 詳細・URL パス/クエリも伏せます。ホスト側のパス（プロジェクトのフォルダ・ワークスペース・マウント・絶対パスの Kit と、その Kit や `.` の Kit がフォルダから取る名前）は `<redacted>` に、読んだファイルはファイル名だけ（`<redacted>/sbxenv.yaml`。同じ名前が 2 つあれば `<redacted>#2/sbxenv.yaml` と番号を付けます）にします。`sbx` から読んだ値（名前・エージェント・パス・ポート・ホスト・シークレット名）も、伏せた引数を含みうるため `<redacted>` と表示します。ズレは種類ごとに残ります。制御文字・双方向制御文字は端末出力前にエスケープします。
+
+`sbxray` は、次の表にない `sbx` コマンドの実行を拒否します。
+
+<!-- ::sbx-commands -->
+
+| コマンド | 説明 |
+|---|---|
+| `sbx ls` | sandbox の一覧（エージェント・マウント・ポート・状態） |
+| `sbx policy ls` | sandbox の通信ルール |
+| `sbx secret ls` | 登録済みシークレットの名前（値は読まない） |
+| `sbx mcp ls` | 登録済みの MCP サーバー |
+
+<!-- ::end -->
 
 ## メモリの診断
 
 `sbxray memory diagnose` は、複数の sandbox でホストのメモリが足りなくなっていないかを読み取りだけで調べ、止める候補と上限を見直す候補を示します。sandbox を止めたり消したり、設定を変えたりはしません。
 
+<!-- ::examples{command="memory"} -->
+
 ```sh
 # 作業フォルダの宣言ファイルとホストだけを見る（sbx は実行しない）
 sbxray memory diagnose
 
-# 既存の sandbox も読む（sbx ls --json --no-input だけを実行）
+# 既存の sandbox も読む（sbx ls だけを実行）
 sbxray memory diagnose --live
 
 # 値を厳しく伏せた JSON
 sbxray memory diagnose --json --live
 ```
+
+<!-- ::end -->
 
 次の 3 つは別のものとして分けて表示します。
 
@@ -201,14 +230,19 @@ sbxray memory diagnose --json --live
 
 `sbxray disk diagnose` は、sandbox 自身のルートディスクが足りなくなっていないかを読み取りだけで調べます。sandbox の `/` は[大きさが決まっている（既定で 20 GB）](https://docs.docker.com/ai/sandboxes/troubleshooting/#sandbox-runs-out-of-disk-space)ため、ホストに十分な空きがあっても先に埋まることがあります。
 
+<!-- ::examples{command="disk"} -->
+
 ```sh
 # sandbox の中で測る
 sbxray disk diagnose
 
-# ホストで見る: スナップショットを自分で取り（停止中の sandbox は sbx exec で起動します）、それを読む
-sbx exec <sandbox-name> sh -c 'export LC_ALL=C; df -PkT / /var/lib/docker; df -PiT / /var/lib/docker' > df.txt
+# ホストで見る：スナップショットを自分で取り（停止中の sandbox は sbx exec で起動する）、それを読む
+sbx exec <sandbox-name> sh -c 'export LC_ALL=C
+  df -PkT / /var/lib/docker; df -PiT / /var/lib/docker' > df.txt
 sbxray disk diagnose --snapshot df.txt
 ```
+
+<!-- ::end -->
 
 ゲストのディスクの容量・空き・使用率・inode を表示します。ホストと共有しているディスクは分けて表示し、警告の対象にはしません。使用率 85% 以上を medium、95% 以上を high とし、`/` の空きが 1 GiB を切ったときも high とします（sbxray が決めた基準です）。読めなかった値は「不明」と表示します。
 
@@ -218,23 +252,42 @@ sbxray disk diagnose --snapshot df.txt
 
 `sbxray` はバイナリ内にバージョン一致のドキュメントとワークフローを内蔵しています（Web 検索不要）。
 
+<!-- ::examples{command="describe,skills"} -->
+
 ```sh
-sbxray describe                 # コマンドとフラグの仕様を JSON で表示
-sbxray skills list --json      # 内蔵スキルの一覧を表示
-sbxray skills get core          # エージェント向け基本ワークフローと JSON ガイド
-sbxray skills get core --full   # 全フラグのリファレンスも含めて出力
+# コマンドとフラグの仕様を JSON で表示
+sbxray describe
+
+# 内蔵スキルの一覧を表示
+sbxray skills list --json
+
+# エージェント向けの基本ワークフローと JSON の読み方
+sbxray skills get core
+
+# 全フラグのリファレンスも含める
+sbxray skills get core --full
 ```
+
+<!-- ::end -->
 
 エージェント環境へ配置できる軽量スタブ [`skills/sbxray/SKILL.md`](skills/sbxray/SKILL.md) も同梱しています。
 
 ## 開発
 
 ```sh
-mise install        # 版固定されたツールを導入
-mise run lint       # gofmt, go vet, declscope
-mise run test       # go test -race ./...
-mise run e2e        # PTY での TUI テスト
+mise install
 ```
+
+<!-- ::tasks{only="lint,test,generate,e2e"} -->
+
+| タスク | 説明 |
+|---|---|
+| `mise run lint` | gofmt、go vet、declscope、リポジトリのルール（`internal/rules`） |
+| `mise run test` | 単体テスト（競合の検出つき） |
+| `mise run generate` | CLI の宣言・例・TUI・タスクを変えたら。文書の表、画像、ヘルプの見本を描き直す（コミット時のフックと CI も実行する） |
+| `mise run e2e` | 画面を変えたら。実際の端末（PTY）で TUI を動かす（`UPDATE_SNAPSHOTS=1` で見本を更新） |
+
+<!-- ::end -->
 
 設計の詳細は [`DESIGN.md`](DESIGN.md)、開発・エージェント向けルールは [`AGENTS.md`](AGENTS.md) を参照してください。
 
