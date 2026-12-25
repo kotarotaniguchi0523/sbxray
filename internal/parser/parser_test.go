@@ -89,6 +89,16 @@ func TestExplicitNullDiffersFromMissingKey(t *testing.T) {
 	}
 }
 
+func TestLookupsOnAnAbsentNodeFindNothing(t *testing.T) {
+	var absent *parser.Node
+	if got := absent.Get("key"); got != nil {
+		t.Errorf("Get on a nil node = %v, want nil", got)
+	}
+	if p, ok := absent.KeyPos("key"); ok || p != (parser.Pos{}) {
+		t.Errorf("KeyPos on a nil node = %v, %v, want the zero position and false", p, ok)
+	}
+}
+
 func TestDuplicateKeysAreFoundInEveryMapping(t *testing.T) {
 	t.Parallel()
 	// Arrange

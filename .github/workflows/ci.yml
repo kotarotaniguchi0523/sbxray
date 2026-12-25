@@ -203,7 +203,7 @@ jobs:
             echo "::error::archives: got [$got], want [$want]"; exit 1
           fi
           tar -xzf dist/*_darwin_arm64.tar.gz -C "$RUNNER_TEMP" sbxray
-          "$RUNNER_TEMP/sbxray" --version | grep -q SNAPSHOT
+          grep -q SNAPSHOT <<<"$("$RUNNER_TEMP/sbxray" --version)"
 
   nix:
     needs: changes
