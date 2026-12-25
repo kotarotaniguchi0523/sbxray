@@ -12,6 +12,7 @@ import (
 //declscope:shared // Root help and describe share this usage.
 const describeUsage = "Usage: sbxray describe [command] [--json]\nPrint the CLI contract or one command as JSON.\n"
 
+//declscope:shared // memory.go and disk.go declare the flags of their commands
 type flagSpec struct {
 	Name        string   `json:"name"`
 	Type        string   `json:"type"`
@@ -52,18 +53,38 @@ type commandSpec struct {
 	Usage       string        `json:"usage"`
 	Description string        `json:"description"`
 	Subcommands []commandSpec `json:"subcommands,omitempty"`
+	// Flags are those a command takes itself; the top-level flags do not
+	// apply to it.
+	Flags []flagSpec `json:"flags,omitempty"`
+}
+
+//declscope:shared // main.go names the topics of `sbxray help` from the contract
+var commands = []commandSpec{
+	{"help", "sbxray help [command]", "Show command help", nil, nil},
+	{"skills", "sbxray skills [list|get]", "Read embedded agent guides", []commandSpec{
+		{"list", "sbxray skills [list] [--json]", "List embedded guides", nil, nil},
+		{"get", "sbxray skills get <name> [--full]", "Print a guide", nil, nil},
+	}, nil},
+	{"describe", "sbxray describe [command] [--json]", "Print the CLI contract as JSON", nil, nil},
+	{"memory", "sbxray memory diagnose [--text|--json] [--live|--offline] [--redact]", "Diagnose memory pressure across sandboxes (read-only)", []commandSpec{
+		{"diagnose", "sbxray memory diagnose [--text|--json] [--live|--offline] [--redact]", "Show host pressure and swap, per-sandbox limits, stop and limit-review candidates, and disk cleanup candidates", nil, memoryFlags},
+	}, nil},
+	{"disk", "sbxray disk diagnose [--text|--json] [--snapshot FILE|-]", "Diagnose how full a sandbox's own root disk is (read-only)", []commandSpec{
+		{"diagnose", "sbxray disk diagnose [--text|--json] [--snapshot FILE|-]", "Show the guest's space and inodes apart from the host's, warnings, and regenerable caches to clean up by hand", nil, diskFlags},
+	}, nil},
+}
+
+//declscope:shared // main.go, memory.go, and disk.go suggest flags in their errors
+func flagNames(list []flagSpec) []string {
+	var names []string
+	for _, f := range list {
+		names = append(names, f.Name)
+	}
+	return names
 }
 
 //declscope:shared // main dispatches the describe command.
 func runDescribe(args []string, stdout, stderr io.Writer) int {
-	commands := []commandSpec{
-		{"help", "sbxray help [command]", "Show command help", nil},
-		{"skills", "sbxray skills [list|get]", "Read embedded agent guides", []commandSpec{
-			{"list", "sbxray skills [list] [--json]", "List embedded guides", nil},
-			{"get", "sbxray skills get <name> [--full]", "Print a guide", nil},
-		}},
-		{"describe", "sbxray describe [command] [--json]", "Print the CLI contract as JSON", nil},
-	}
 	jsonMode := slices.Contains(args, "--json")
 	var topics []string
 	for _, a := range args {

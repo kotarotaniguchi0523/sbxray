@@ -10,7 +10,7 @@ Use the locally installed `sbxray` binary to inspect `sbxenv*.yaml` files and lo
 ```sh
 sbxray skills get core          # Core agent workflow and JSON output guide
 sbxray skills get core --full   # Full flag and capability reference
-sbxray skills list              # List all built-in skills (ci, live-drift, etc.)
+sbxray skills list              # List all built-in skills (ci, live-drift, memory, disk, etc.)
 ```
 
 Always pass `--json` (preferred) or `--text` when running `sbxray` as an agent so it never launches the interactive TUI.

@@ -21,6 +21,8 @@ var builtinSkills = []builtinSkill{
 	{name: "core", file: "skills/core.md", fullFile: "skills/core_full.md"},
 	{name: "ci", file: "skills/ci.md"},
 	{name: "live-drift", file: "skills/live-drift.md"},
+	{name: "memory", file: "skills/memory.md"},
+	{name: "disk", file: "skills/disk.md"},
 }
 
 // parseSkillDoc splits optional YAML frontmatter (--- ... ---) from a skill
@@ -61,6 +63,8 @@ Examples:
   sbxray skills get core --full
   sbxray skills get ci
   sbxray skills get live-drift
+  sbxray skills get memory
+  sbxray skills get disk
 `
 
 //declscope:shared // main.go dispatches `sbxray skills ...` subcommands here.

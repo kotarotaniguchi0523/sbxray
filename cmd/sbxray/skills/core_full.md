@@ -1,6 +1,6 @@
 ## Full Flag Reference
 
-Paths and flags mirror `sbx env create`. Passing a directory reads `<dir>/sbxenv.yaml`. With no path, `./sbxenv.yaml` is merged over `~/.sbxenv.yaml`. Use `--` before a path if a filename matches a subcommand (`help`, `skills`).
+Paths and flags mirror `sbx env create`. Passing a directory reads `<dir>/sbxenv.yaml`. With no path, `./sbxenv.yaml` is merged over `~/.sbxenv.yaml`. Use `--` before a path if a filename matches a subcommand (`help`, `describe`, `skills`, `memory`, `disk`). The flags below are for inspecting files; `memory diagnose` and `disk diagnose` take their own (`sbxray describe memory`, `sbxray describe disk`).
 
 ### Output & Control Flags
 

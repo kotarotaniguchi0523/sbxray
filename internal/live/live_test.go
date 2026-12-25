@@ -316,6 +316,26 @@ func TestDiscoverPairsByNameAndListsLiveOnlySandboxes(t *testing.T) {
 	}
 }
 
+func TestDiscoverListOnlyRunsSbxLsAlone(t *testing.T) {
+	t.Parallel()
+	// Arrange
+	w := newWorld(t, matching)
+
+	// Act
+	targets, snap := live.Discover(context.Background(), live.DiscoverRequest{WorkDir: w.dir, Runner: w.sbx, Resolve: w.resolve, Redaction: w.redaction(), ListOnly: true})
+
+	// Assert
+	if !slices.Equal(w.sbx.calls, []string{"ls --json"}) {
+		t.Errorf("calls = %v, want sbx ls alone", w.sbx.calls)
+	}
+	if !snap.Available || snap.Problem != "" {
+		t.Errorf("snapshot = %+v", snap)
+	}
+	if web := find(t, targets, "web-app"); web.Sandbox == nil || web.Sandbox.Status != "running" {
+		t.Errorf("web-app = %+v", web)
+	}
+}
+
 func TestDiscoverPairsByWorkspaceWhenNoNameIsDeclared(t *testing.T) {
 	t.Parallel()
 	// Arrange

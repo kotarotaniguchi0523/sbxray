@@ -17,12 +17,12 @@ sandbox を起動する前に、最終設定・セキュリティ境界・出典
 
 ---
 
-**sbxray** は、Docker Sandboxes（`sbx`）の環境ファイル `sbxenv*.yaml` とローカルの kit（`./kits/*`）を完全にオフラインで静的解析するツールです。sandbox を起動せず、Docker や `sbx` デーモンが止まっていても動作します。
+**sbxray** は Docker Sandboxes（`sbx`）の環境ファイル `sbxenv*.yaml` とローカルの kit（`./kits/*`）を完全にオフラインで静的解析するツールです。sandbox を起動せず、Docker や `sbx` デーモンが止まっていても動作します。
 
-- **レイヤー結合と出典の追跡** — 複数の `sbxenv*.yaml` を重ねた最終設定と、各値の `file:line`・kit 経路を可視化。
-- **セキュリティ境界の分析** — ホスト実行・RW マウント・外向き通信・資格情報・SSH エージェント・ポート公開を一覧化。「安全」と誤認させる緑色は使いません。
-- **稼働中 sandbox とのズレ検出** — 読み取り専用の `sbx` コマンドだけで実体と比較。シークレットの値は一切取得しません。
-- **単一静的バイナリ** — 対話 TUI、テキスト、値を厳しく伏せた JSON（`--json`）で出力。
+- レイヤー結合と出典の追跡: 複数の `sbxenv*.yaml` を重ねた最終設定と、各値の `file:line`・kit 経路を可視化。
+- セキュリティ境界の分析: ホスト実行・RW マウント・外向き通信・資格情報・SSH エージェント・ポート公開を一覧化。「安全」と誤認させる緑色は使いません。
+- 稼働中 sandbox とのズレ検出: 読み取り専用の `sbx` コマンドだけで実体と比較。シークレットの値は一切取得しません。
+- 単一静的バイナリ: 対話 TUI、テキスト、値を厳しく伏せた JSON（`--json`）で出力。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/tui-overview-dark.svg">
@@ -45,7 +45,7 @@ sandbox を起動する前に、最終設定・セキュリティ境界・出典
 mise use -g packslip:github.com/kotarotaniguchi0523/sbxray
 ```
 
-Sigstore keyless 署名（`packslip.sigstore.json`）とダイジェストを自動で検証します。署名者を最初から固定する場合:
+Sigstore keyless 署名（`packslip.sigstore.json`）とダイジェストを自動で検証します。署名者を最初から固定するときは次のコマンドを使います。
 
 ```sh
 packslip install github.com/kotarotaniguchi0523/sbxray --pin ps1_q5dhguvg3md2hsfxcizfdued7a
@@ -118,8 +118,48 @@ sbxray . --json > plan.json
 
 ## 稼働中 sandbox との比較と値の伏せ方
 
-- **読み取り専用のライブ比較**: 引数なしで端末実行（または `--live` 指定）すると、読み取り専用の `sbx` コマンド（`ls` / `policy ls` / `secret ls` / `mcp ls` + `--json --no-input`）で実体を取得し、エージェント・マウント・ポート・通信ポリシー・シークレット登録・MCP のズレを表示します。シークレットの値は一切読み取りません。
-- **厳格な値の伏せ方**: シークレットの値や URL 埋め込み認証情報は全モードで出力しません。`--json` と `--redact` では env 値・引数（展開先を含む）・コマンド本文・`op://` 詳細・URL パス/クエリも伏せます。ホスト側のパス（プロジェクトのフォルダ・ワークスペース・マウント・絶対パスの Kit と、その Kit や `.` の Kit がフォルダから取る名前）は `<redacted>` に、読んだファイルはファイル名だけ（`<redacted>/sbxenv.yaml`。同じ名前が 2 つあれば `<redacted>#2/sbxenv.yaml` と番号を付けます）にします。`sbx` から読んだ値（名前・エージェント・パス・ポート・ホスト・シークレット名）も、伏せた引数を含みうるため `<redacted>` と表示します。ズレは種類ごとに残ります。制御文字・双方向制御文字は端末出力前にエスケープします。
+- 読み取り専用のライブ比較: 引数なしで端末実行（または `--live` 指定）すると、読み取り専用の `sbx` コマンド（`ls` / `policy ls` / `secret ls` / `mcp ls` + `--json --no-input`）で実体を取得し、エージェント・マウント・ポート・通信ポリシー・シークレット登録・MCP のズレを表示します。シークレットの値は一切読み取りません。
+- 厳格な値の伏せ方: シークレットの値や URL 埋め込み認証情報は全モードで出力しません。`--json` と `--redact` では env 値・引数（展開先を含む）・コマンド本文・`op://` 詳細・URL パス/クエリも伏せます。ホスト側のパス（プロジェクトのフォルダ・ワークスペース・マウント・絶対パスの Kit と、その Kit や `.` の Kit がフォルダから取る名前）は `<redacted>` に、読んだファイルはファイル名だけ（`<redacted>/sbxenv.yaml`。同じ名前が 2 つあれば `<redacted>#2/sbxenv.yaml` と番号を付けます）にします。`sbx` から読んだ値（名前・エージェント・パス・ポート・ホスト・シークレット名）も、伏せた引数を含みうるため `<redacted>` と表示します。ズレは種類ごとに残ります。制御文字・双方向制御文字は端末出力前にエスケープします。
+
+## メモリの診断
+
+`sbxray memory diagnose` は、複数の sandbox でホストのメモリが足りなくなっていないかを読み取りだけで調べ、止める候補と上限を見直す候補を示します。sandbox を止めたり消したり、設定を変えたりはしません。
+
+```sh
+# 作業フォルダの宣言ファイルとホストだけを見る（sbx は実行しない）
+sbxray memory diagnose
+
+# 既存の sandbox も読む（sbx ls --json --no-input だけを実行）
+sbxray memory diagnose --live
+
+# 値を厳しく伏せた JSON
+sbxray memory diagnose --json --live
+```
+
+次の 3 つは別のものとして分けて表示します。
+
+- ホスト: 物理メモリ・スワップ・メモリ圧力（normal / warning / critical）です。macOS の sysctl（`hw.memsize`・`vm.swapusage`・`kern.memorystatus_vm_pressure_level`）から読みます。ほかの OS と sandbox の中では「不明」と表示します。
+- 上限: 宣言ファイルの `sandboxOptions.memory` です。指定がないときは、公式の既定値（ホストのメモリの 50%、512 MiB〜32 GiB）から見込んだ値を、見込みと分かるように示します。宣言ファイルのない sandbox の上限は「不明」です。
+- ゲスト内の使用量: sbx の一覧コマンドが返さないため、いつも「不明」です。各 sandbox の使用量は引数なしで `sbx` を実行したときのダッシュボードで見られます。
+
+`--live` では、稼働中の sandbox を使っていない期間が長い順に止める候補として並べ、手で実行するための `sbx stop` を添えます。停止中の sandbox はメモリとは別にディスク整理の候補として示し、使用量を確かめるコマンド（`sbx df`・`sbx prune --dry-run`・`sbx template prune --dry-run`）を案内します。sbxray はこれらのコマンドを実行しません。
+
+## ゲストのディスクの診断
+
+`sbxray disk diagnose` は、sandbox 自身のルートディスクが足りなくなっていないかを読み取りだけで調べます。sandbox の `/` は[大きさが決まっている（既定で 20 GB）](https://docs.docker.com/ai/sandboxes/troubleshooting/#sandbox-runs-out-of-disk-space)ため、ホストに十分な空きがあっても先に埋まることがあります。
+
+```sh
+# sandbox の中で測る
+sbxray disk diagnose
+
+# ホストで見る: スナップショットを自分で取り（停止中の sandbox は sbx exec で起動します）、それを読む
+sbx exec <sandbox-name> sh -c 'export LC_ALL=C; df -PkT / /var/lib/docker; df -PiT / /var/lib/docker' > df.txt
+sbxray disk diagnose --snapshot df.txt
+```
+
+ゲストのディスクの容量・空き・使用率・inode を表示します。ホストと共有しているディスクは分けて表示し、警告の対象にはしません。使用率 85% 以上を medium、95% 以上を high とし、`/` の空きが 1 GiB を切ったときも high とします（sbxray が決めた基準です）。読めなかった値は「不明」と表示します。
+
+整理の候補は作り直すかダウンロードし直せるキャッシュ（Go・npm・pip・uv・apt）だけです。大きさと、手で実行するためのコマンドを示します。候補が出るのは、sandbox の中で sbxray が測ったときだけです。sbxray は何も消しません。データベース・Docker のボリューム・コミットしていない変更など、消してはいけないものも表示します。`--json` の出力はパスを含まず、`--snapshot` で読み直せます。
 
 ## コーディングエージェント向け（内蔵 Skills）
 
@@ -127,7 +167,7 @@ sbxray . --json > plan.json
 
 ```sh
 sbxray describe                 # コマンドとフラグの仕様を JSON で表示
-sbxray skills list --json           # 内蔵スキルの一覧を表示
+sbxray skills list --json      # 内蔵スキルの一覧を表示
 sbxray skills get core          # エージェント向け基本ワークフローと JSON ガイド
 sbxray skills get core --full   # 全フラグのリファレンスも含めて出力
 ```

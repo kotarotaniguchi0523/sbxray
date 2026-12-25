@@ -121,6 +121,46 @@ Each detail pane shows official Docker Sandboxes docs, relevant OWASP references
 - **Read-only live comparison**: When run with no arguments in a terminal (or with `--live`), `sbxray` runs read-only `sbx` list commands (`ls`, `policy ls`, `secret ls`, `mcp ls` with `--json --no-input`) to highlight drift across agents, mounts, ports, network policies, secrets, and MCP servers. Secret values are never read.
 - **Strict redaction**: Secret values and embedded URL credentials are never emitted in any mode. `--json` and `--redact` also redact env values, arg values (including interpolated segments), command bodies, `op://` details, and URL paths/queries, hide host paths (the project directory, workspaces, mounts, absolute kit sources, and the name such a kit or one at `.` takes from its directory) as `<redacted>` and name each file sbxray read by its file name only (`<redacted>/sbxenv.yaml`, numbered `<redacted>#2/sbxenv.yaml` when two share a name), and show every value `sbx` reports (names, agents, paths, ports, hosts, secret names) as `<redacted>`, since it can carry a hidden argument; each drift is still listed by kind. Control and BiDi characters are escaped before terminal output.
 
+## Memory Diagnosis
+
+`sbxray memory diagnose` checks, read-only, whether several sandboxes are running the host short of memory, and suggests sandboxes to stop and limits to review. It never stops, removes, or reconfigures a sandbox.
+
+```sh
+# Environment files in the working directory and the host only (no sbx call)
+sbxray memory diagnose
+
+# Also read existing sandboxes (runs only sbx ls --json --no-input)
+sbxray memory diagnose --live
+
+# Strictly redacted JSON
+sbxray memory diagnose --json --live
+```
+
+Three things are reported apart:
+
+- **Host**: physical memory, swap, and memory pressure (normal / warning / critical), read through sysctl on macOS (`hw.memsize`, `vm.swapusage`, `kern.memorystatus_vm_pressure_level`). On other OSes and inside a sandbox they are shown as unknown.
+- **Limit**: `sandboxOptions.memory` from the environment file. When it is unset, the value expected from the documented default (50% of host memory, clamped to 512 MiB–32 GiB) is shown and marked as an estimate. A sandbox without an environment file has an unknown limit.
+- **Guest usage**: always unknown, since `sbx`'s listings do not report it. The dashboard shown by running `sbx` with no arguments has each sandbox's usage.
+
+With `--live`, running sandboxes are listed as stop candidates, longest unused first, with an `sbx stop` command to run by hand. Stopped sandboxes are listed separately as disk cleanup candidates, with commands to check usage (`sbx df`, `sbx prune --dry-run`, `sbx template prune --dry-run`). sbxray runs none of them.
+
+## Guest Disk Diagnosis
+
+`sbxray disk diagnose` checks, read-only, whether a sandbox's own root disk is filling up. A sandbox's `/` has a [fixed size (20 GB by default)](https://docs.docker.com/ai/sandboxes/troubleshooting/#sandbox-runs-out-of-disk-space), so it can run out while the host still has plenty of space.
+
+```sh
+# Inside the sandbox: measure it
+sbxray disk diagnose
+
+# On the host: take a snapshot yourself (sbx exec starts a stopped sandbox), then read it
+sbx exec <sandbox-name> sh -c 'export LC_ALL=C; df -PkT / /var/lib/docker; df -PiT / /var/lib/docker' > df.txt
+sbxray disk diagnose --snapshot df.txt
+```
+
+It shows size, free space, usage, and inodes for the guest's disks, and lists disks shared from the host apart without judging them. 85% used is medium and 95% is high; less than 1 GiB free on `/` is also high (sbxray's own thresholds). Values that were not read are shown as unknown.
+
+Cleanup candidates are limited to caches that can be rebuilt or downloaded again (Go, npm, pip, uv, apt), with their size and the command to run by hand. They appear only when the measurement was taken by sbxray inside the sandbox. sbxray deletes nothing, and the report lists what not to delete, such as databases, Docker volumes, and uncommitted work. `--json` output contains no paths and can be read back with `--snapshot`.
+
 ## For Coding Agents (Built-in Skills)
 
 `sbxray` embeds version-matched documentation and workflows directly in the binary (no web search needed):

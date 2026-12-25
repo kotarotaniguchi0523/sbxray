@@ -49,6 +49,8 @@ Key top-level fields in `schemaVersion: "1"`:
 - Full flag reference, JSON structure & troubleshooting: `sbxray skills get core --full`
 - CI gating patterns: `sbxray skills get ci`
 - Live drift comparison: `sbxray skills get live-drift`
+- Memory pressure across sandboxes: `sbxray skills get memory`
+- A sandbox's own root disk filling up: `sbxray skills get disk`
 - List all built-in skills: `sbxray skills list`
 
 Use `sbxray describe [command]` for the CLI contract and `sbxray skills list --json` for the skill catalog.

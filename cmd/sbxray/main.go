@@ -15,11 +15,13 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/charmbracelet/x/term"
 
 	"github.com/kotarotaniguchi0523/sbxray/internal/live"
 	"github.com/kotarotaniguchi0523/sbxray/internal/loader"
+	"github.com/kotarotaniguchi0523/sbxray/internal/memory"
 	"github.com/kotarotaniguchi0523/sbxray/internal/render/jsonout"
 	"github.com/kotarotaniguchi0523/sbxray/internal/render/model"
 	"github.com/kotarotaniguchi0523/sbxray/internal/render/text"
@@ -46,21 +48,34 @@ func main() {
 	os.Exit(run(os.Args[1:], env{
 		stdin: os.Stdin, stdout: os.Stdout, stderr: os.Stderr,
 		getenv: os.Getenv, getwd: os.Getwd, home: os.UserHomeDir, sbx: live.ExecRunner{},
+		host: memory.ReadHost, now: time.Now,
 		isTTY: func() bool {
 			return term.IsTerminal(os.Stdin.Fd()) && term.IsTerminal(os.Stdout.Fd())
 		},
 	}))
 }
 
+//declscope:shared // memory.go and disk.go run their commands in the same environment
 type env struct {
+	// stdin feeds the TUI and a disk snapshot.
 	stdin          io.Reader
 	stdout, stderr io.Writer
-	getenv         func(string) string
 	getwd          func() (string, error)
-	home           func() (string, error)
-	isTTY          func() bool
 	// sbx runs read-only sbx commands for live data.
 	sbx live.Runner
+	// host reads the host's memory state; now is the clock.
+	host func() memory.Host
+	now  func() time.Time
+	// getenv reads TERM, and what tells a sandbox and its caches.
+	getenv func(string) string
+	// home is the home directory, read through homeDirs.
+	//
+	//declscope:private
+	home func() (string, error)
+	// isTTY decides whether the TUI starts.
+	//
+	//declscope:private
+	isTTY func() bool
 }
 
 type options struct {
@@ -102,7 +117,9 @@ Commands:
   help [command]          Show help (e.g. 'sbxray help skills')
   describe [command]      Print the CLI contract as JSON
   skills [list] [--json]  List built-in agent skills embedded in this binary
-  skills get <name>       Print a built-in skill guide (e.g. 'core', 'ci', 'live-drift')
+  skills get <name>       Print a built-in skill guide (e.g. 'core', 'ci', 'disk')
+  memory diagnose         Diagnose memory pressure across sandboxes (read-only)
+  disk diagnose           Diagnose how full a sandbox's own root disk is (read-only)
 
 For coding agents:
   Always use --json (preferred) or --text instead of the interactive TUI.
@@ -147,13 +164,10 @@ func flagTakesValue(arg string) bool {
 	return false
 }
 func unknownFlag(arg string) error {
-	var names []string
-	for _, f := range flags {
-		names = append(names, f.Name)
-	}
-	return problem("unknown_flag", "unknown flag "+arg, "sbxray skills get core --full", arg, names)
+	return problem("unknown_flag", "unknown flag "+arg, "sbxray skills get core --full", arg, flagNames(flags))
 }
 
+//declscope:shared // memory.go and disk.go answer a usage error in JSON the same way
 func wantsJSON(args []string) bool {
 	enabled := false
 	for i := 0; i < len(args); i++ {
@@ -269,24 +283,43 @@ func parseArgs(args []string) (*options, error) {
 	return o, nil
 }
 
+// runHelp prints the help of one command, or of sbxray itself.
+func runHelp(args []string, stdout, stderr io.Writer) int {
+	jsonMode := wantsJSON(args)
+	topic := "help"
+	for _, a := range args {
+		if !strings.HasPrefix(a, "-") {
+			topic = a
+			break
+		}
+	}
+	text, ok := map[string]string{
+		"help": usage, "skills": skillsUsage, "describe": describeUsage, "memory": memoryUsage, "disk": diskUsage,
+	}[topic]
+	if !ok {
+		var names []string
+		for _, c := range commands {
+			names = append(names, c.Name)
+		}
+		return report(stderr, jsonMode, problem("unknown_command", fmt.Sprintf("unknown command %q", topic), "sbxray help", topic, names))
+	}
+	fmt.Fprint(stdout, text)
+	return exitOK
+}
+
 func run(args []string, e env) int {
 	if len(args) > 0 {
 		switch args[0] {
 		case "describe":
 			return runDescribe(args[1:], e.stdout, e.stderr)
 		case "help":
-			if len(args) > 1 && args[1] == "describe" {
-				fmt.Fprint(e.stdout, describeUsage)
-				return exitOK
-			}
-			if len(args) > 1 && args[1] == "skills" {
-				fmt.Fprint(e.stdout, skillsUsage)
-				return exitOK
-			}
-			fmt.Fprint(e.stdout, usage)
-			return exitOK
+			return runHelp(args[1:], e.stdout, e.stderr)
 		case "skills":
 			return runSkills(args[1:], e.stdout, e.stderr)
+		case "memory":
+			return runMemory(args[1:], e)
+		case "disk":
+			return runDisk(args[1:], e)
 		}
 	}
 	o, err := parseArgs(args)
@@ -309,13 +342,7 @@ func run(args []string, e env) int {
 	if err != nil {
 		return report(e.stderr, o.json, problem("resolve", "cannot determine the working directory", "sbxray skills get core --full", "", nil))
 	}
-	home, _ := e.home()
-	var homeAliases []string
-	if home != "" {
-		if resolved, err := filepath.EvalSymlinks(home); err == nil && resolved != home {
-			homeAliases = append(homeAliases, resolved)
-		}
-	}
+	home, homeAliases := homeDirs(e)
 	atHome := func(s string) string { return sbxenv.ShortenHome(s, home, homeAliases...) }
 	shorten := func(s string) string { return model.EscapeControl(atHome(s)) }
 	mode := "text"
@@ -331,26 +358,7 @@ func run(args []string, e env) int {
 	if o.json || o.redact {
 		redaction = sbxenv.RedactStrict
 	}
-	resolve := func(req loader.Request) (*sbxenv.Plan, error) {
-		// Errors name a file the way the plan does: by its name only under
-		// strict redaction, else with $HOME shortened before it is quoted.
-		req.Show = atHome
-		if redaction.Strict() {
-			req.Show = sbxenv.RedactFile
-		}
-		res, err := loader.Load(req)
-		if err != nil {
-			return nil, err
-		}
-		return sbxenv.Resolve(res.Layers, sbxenv.ResolveOptions{
-			ProjectDir: res.ProjectDir, HomeDir: home, HomeAliases: homeAliases,
-			EnvArgsFiles: res.EnvArgsFiles, EnvArgs: o.envArgs,
-			KitArgsFiles: res.KitArgsFiles, KitArgs: o.kitArgs,
-			Name: o.name, Clone: o.clone, SkipHostCommands: o.skipHost,
-			Cloud: o.cloud, TTL: o.ttl, OnTimeout: o.onTimeout,
-			Kits: loader.FSKits{}, Redaction: redaction,
-		})
-	}
+	resolve := planResolver(o, home, homeAliases, redaction)
 	// Without paths in a terminal, discover sandboxes and files and let the
 	// person switch between them.
 	if len(o.paths) == 0 && mode == "tui" && !o.offline {
@@ -523,4 +531,49 @@ func writeJSONWithLive(w io.Writer, plan *sbxenv.Plan, t *live.Target) error {
 	// As jsonout does: <redacted> and -> stay as written, not \u003c...
 	enc.SetEscapeHTML(false)
 	return enc.Encode(doc)
+}
+
+// homeDirs is the home directory and, when it is a symbolic link, the
+// directory it resolves to, so both are shortened to ~.
+//
+//declscope:shared // memory.go shortens and resolves paths the same way run does; disk.go finds caches under it
+func homeDirs(e env) (string, []string) {
+	home, _ := e.home()
+	var aliases []string
+	if home != "" {
+		if resolved, err := filepath.EvalSymlinks(home); err == nil && resolved != home {
+			aliases = append(aliases, resolved)
+		}
+	}
+	return home, aliases
+}
+
+// planResolver resolves environment files into a plan with the options
+// given on the command line; nil means none were given.
+//
+//declscope:shared // memory.go resolves the files it diagnoses the same way run does
+func planResolver(o *options, home string, homeAliases []string, redaction sbxenv.Redaction) func(loader.Request) (*sbxenv.Plan, error) {
+	if o == nil {
+		o = &options{}
+	}
+	return func(req loader.Request) (*sbxenv.Plan, error) {
+		// Errors name a file the way the plan does: by its name only under
+		// strict redaction, else with $HOME shortened before it is quoted.
+		req.Show = func(s string) string { return sbxenv.ShortenHome(s, home, homeAliases...) }
+		if redaction.Strict() {
+			req.Show = sbxenv.RedactFile
+		}
+		res, err := loader.Load(req)
+		if err != nil {
+			return nil, err
+		}
+		return sbxenv.Resolve(res.Layers, sbxenv.ResolveOptions{
+			ProjectDir: res.ProjectDir, HomeDir: home, HomeAliases: homeAliases,
+			EnvArgsFiles: res.EnvArgsFiles, EnvArgs: o.envArgs,
+			KitArgsFiles: res.KitArgsFiles, KitArgs: o.kitArgs,
+			Name: o.name, Clone: o.clone, SkipHostCommands: o.skipHost,
+			Cloud: o.cloud, TTL: o.ttl, OnTimeout: o.onTimeout,
+			Kits: loader.FSKits{}, Redaction: redaction,
+		})
+	}
 }
